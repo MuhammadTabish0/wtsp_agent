@@ -1,0 +1,30 @@
+# Python environments & caches
+.venv/
+venv/
+env/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Secrets & local environment overrides (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*.log
+node_modules/

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Handoff Inbox &amp; Analytics — Admissions Agent</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="staff-header">
+    <h1>
+      Staff Handoff Inbox
+      <span class="pill pill-zero">$0.00/mo Zero-Cost Stack</span>
+    </h1>
+    <div class="staff-tabs">
+      <button class="btn btn-active" id="tab-inbox-btn" type="button">Inbox</button>
+      <button class="btn" id="tab-analytics-btn" type="button">Analytics</button>
+      <a class="btn" href="/admin">SQLAdmin</a>
+      <a class="btn" href="/">Demo Site</a>
+    </div>
+  </header>
+
+  <main class="staff-container">
+    <!-- TAB 1: STAFF INBOX -->
+    <section id="view-inbox">
+      <div class="inbox-layout">
+        <aside class="panel">
+          <div class="panel-header">
+            <strong>Conversations</strong>
+            <div style="display:flex; gap:6px;">
+              <select id="status-filter" class="btn">
+                <option value="all">All Statuses</option>
+                <option value="human">Human Handoff</option>
+                <option value="bot">AI Active</option>
+                <option value="closed">Closed</option>
+              </select>
+              <button class="btn" id="refresh-btn" type="button">Refresh</button>
+            </div>
+          </div>
+          <div class="conv-list" id="conv-list">
+            <div style="padding:18px; color:var(--muted);">Loading conversations...</div>
+          </div>
+        </aside>
+
+        <section class="panel" id="detail-panel">
+          <div class="panel-header">
+            <div>
+              <strong id="detail-title">Select a conversation</strong>
+              <span id="detail-status-pill" class="pill pill-closed hidden"></span>
+              <div id="detail-subtitle" style="font-size:0.82rem; color:var(--muted);"></div>
+            </div>
+            <div id="detail-actions" class="hidden" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-warn" id="btn-takeover" type="button">Take Over (Pause AI)</button>
+              <button class="btn btn-primary" id="btn-return-bot" type="button">Return to AI</button>
+              <button class="btn btn-danger" id="btn-close" type="button">Resolve &amp; Close</button>
+            </div>
+          </div>
+
+          <div id="handoff-banner" class="handoff-banner hidden"></div>
+
+          <div class="thread-messages" id="thread-messages">
+            <div style="color:var(--muted); margin:auto;">Choose a student conversation from the left list.</div>
+          </div>
+
+          <form class="reply-bar hidden" id="reply-form">
+            <input type="text" id="reply-input" placeholder="Type counsellor reply to student..." autocomplete="off" />
+            <label style="font-size:0.82rem; display:flex; align-items:center; gap:4px; white-space:nowrap;">
+              <input type="checkbox" id="private-note-chk" /> Private note
+            </label>
+            <button class="btn btn-primary" type="submit">Send Reply</button>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANALYTICS DASHBOARD -->
+    <section id="view-analytics" class="hidden">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="analytics-two-col">
+        <div class="panel">
+          <div class="panel-header"><strong>Conversion Funnel</strong></div>
+          <div style="padding:14px;">
+            <table class="data-table" id="funnel-table">
+              <thead><tr><th>Stage</th><th>Count</th><th>Conversion</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><strong>Zero-Cost LLM Usage ($0.00)</strong></div>
+          <div style="padding:14px;">
+            <table class="data-table" id="provider-table">
+              <thead><tr><th>Provider</th><th>Replies</th><th>Input Tokens</th><th>Output Tokens</th><th>Cost</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:18px;">
+        <div class="panel-header"><strong>Unanswered Questions (Add to Knowledge Base)</strong></div>
+        <div style="padding:14px;">
+          <table class="data-table" id="unanswered-table">
+            <thead><tr><th>Conversation</th><th>Reason</th><th>Summary</th><th>Time</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const URDU_RE = /[\u0600-\u06FF]/;
+    let selectedConvId = null;
+
+    const tabInboxBtn = document.getElementById("tab-inbox-btn");
+    const tabAnalyticsBtn = document.getElementById("tab-analytics-btn");
+    const viewInbox = document.getElementById("view-inbox");
+    const viewAnalytics = document.getElementById("view-analytics");
+    const statusFilter = document.getElementById("status-filter");
+    const convListEl = document.getElementById("conv-list");
+
+    function statusPillClass(status) {
+      if (status === "human") return "pill pill-human";
+      if (status === "bot") return "pill pill-bot";
+      return "pill pill-closed";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    tabInboxBtn.addEventListener("click", () => {
+      tabInboxBtn.classList.add("btn-active");
+      tabAnalyticsBtn.classList.remove("btn-active");
+      viewInbox.classList.remove("hidden");
+      viewAnalytics.classList.add("hidden");
+      loadConversations();
+    });
+
+    tabAnalyticsBtn.addEventListener("click", () => {
+      tabAnalyticsBtn.classList.add("btn-active");
+      tabInboxBtn.classList.remove("btn-active");
+      viewAnalytics.classList.remove("hidden");
+      viewInbox.classList.add("hidden");
+      loadAnalytics();
+    });
+
+    statusFilter.addEventListener("change", loadConversations);
+    document.getElementById("refresh-btn").addEventListener("click", loadConversations);
+
+    async function loadConversations() {
+      const status = statusFilter.value;
+      const res = await fetch(`/api/staff/conversations?status=${encodeURIComponent(status)}`);
+      if (!res.ok) {
+        convListEl.innerHTML = `<div style="padding:16px;color:var(--danger);">Failed to load conversations (${res.status}).</div>`;
+        return;
+      }
+      const data = await res.json();
+      const items = data.conversations || [];
+      if (!items.length) {
+        convListEl.innerHTML = `<div style="padding:18px;color:var(--muted);">No conversations found.</div>`;
+        return;
+      }
+      convListEl.innerHTML = items.map((c) => `
+        <div class="conv-item ${c.id === selectedConvId ? "selected" : ""}" data-id="${escapeHtml(c.id)}">
+          <div class="conv-meta">
+            <strong>${escapeHtml(c.contact_name)}</strong>
+            <span class="${statusPillClass(c.status)}">${escapeHtml(c.status)}</span>
+          </div>
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">
+            ${escapeHtml(c.channel.toUpperCase())} ${c.phone_e164 ? "· " + escapeHtml(c.phone_e164) : ""} ${c.opted_out ? "· OPTED OUT" : ""}
+          </div>
+          <div class="conv-preview">${escapeHtml(c.handoff_reason ? "[Handoff] " + c.handoff_reason : c.last_message)}</div>
+        </div>
+      `).join("");
+
+      convListEl.querySelectorAll(".conv-item").forEach((el) => {
+        el.addEventListener("click", () => openConversation(el.getAttribute("data-id")));
+      });
+    }
+
+    async function openConversation(convId) {
+      selectedConvId = convId;
+      document.querySelectorAll(".conv-item").forEach((el) => {
+        el.classList.toggle("selected", el.getAttribute("data-id") === convId);
+      });
+      const res = await fetch(`/api/staff/conversations/${encodeURIComponent(convId)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const conv = data.conversation;
+      const contact = data.contact;
+
+      document.getElementById("detail-title").textContent = contact.full_name || "Student";
+      const pill = document.getElementById("detail-status-pill");
+      pill.textContent = conv.status;
+      pill.className = statusPillClass(conv.status);
+      document.getElementById("detail-subtitle").textContent =
+        `${conv.channel.toUpperCase()} · ${contact.phone_e164 || "No phone"} ${contact.phone_verified ? "(Verified)" : "(Unverified)"}`;
+
+      document.getElementById("detail-actions").classList.remove("hidden");
+      document.getElementById("reply-form").classList.remove("hidden");
+
+      const banner = document.getElementById("handoff-banner");
+      if (conv.handoff_summary || conv.handoff_reason) {
+        banner.classList.remove("hidden");
+        banner.innerHTML = `<strong>AI Handoff Summary (${escapeHtml(conv.handoff_reason || "staff requested")}):</strong> ${escapeHtml(conv.handoff_summary || "No summary provided.")}`;
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      const thread = document.getElementById("thread-messages");
+      thread.innerHTML = (data.messages || []).map((m) => {
+        const cls = m.is_private ? "msg-private" : `msg-${m.sender}`;
+        const rtl = URDU_RE.test(m.body || "") ? " rtl" : "";
+        const label = m.is_private ? `PRIVATE NOTE (${m.sender})` : m.sender.toUpperCase();
+        return `
+          <div class="msg-bubble ${cls}${rtl}">
+            <div class="msg-label">${escapeHtml(label)}</div>
+            <div>${escapeHtml(m.body)}</div>
+          </div>
+        `;
+      }).join("");
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    document.getElementById("btn-takeover").addEventListener("click", async () => {
+      if (!selectedConvId) return;
+      await fetch(`/api/staff/conversations/${selectedConvId}/takeover`, { method: "POST" });
+      await openConversation(selectedConvId);
+      await loadConversations();
+    });
+
+    document.getElementById("btn-return-bot").addEventListener("click", async () => {
+      if (!selectedConvId) return;
+      await fetch(`/api/staff/conversations/${selectedConvId}/resolve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ return_to_bot: true }),
+      });
+      await openConversation(selectedConvId);
+      await loadConversations();
+    });
+
+    document.getElementById("btn-close").addEventListener("click", async () => {
+      if (!selectedConvId) return;
+      await fetch(`/api/staff/conversations/${selectedConvId}/resolve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ return_to_bot: false }),
+      });
+      await openConversation(selectedConvId);
+      await loadConversations();
+    });
+
+    document.getElementById("reply-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!selectedConvId) return;
+      const input = document.getElementById("reply-input");
+      const isPrivate = document.getElementById("private-note-chk").checked;
+      const text = input.value.trim();
+      if (!text) return;
+      await fetch(`/api/staff/conversations/${selectedConvId}/reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, is_private: isPrivate }),
+      });
+      input.value = "";
+      document.getElementById("private-note-chk").checked = false;
+      await openConversation(selectedConvId);
+      await loadConversations();
+    });
+
+    async function loadAnalytics() {
+      const res = await fetch("/api/analytics/summary");
+      if (!res.ok) return;
+      const d = await res.json();
+      const f = d.funnel;
+      const q = d.quality;
+      const c = d.cost_tracking;
+
+      document.getElementById("kpi-grid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Running Cost</div>
+          <div class="kpi-value" style="color:var(--success);">$${c.total_cost_usd.toFixed(2)}</div>
+          <div class="kpi-sub">100% Free-Tier &amp; Self-Hosted</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Conversations</div>
+          <div class="kpi-value">${f.conversations}</div>
+          <div class="kpi-sub">Self-serve rate: ${q.self_serve_rate_pct}%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Handoff Rate</div>
+          <div class="kpi-value">${q.handoff_rate_pct}%</div>
+          <div class="kpi-sub">${q.handed_off_conversations} conversations handed off</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg Reply Latency</div>
+          <div class="kpi-value">${q.avg_reply_latency_ms} ms</div>
+          <div class="kpi-sub">Target: under 15,000 ms</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Free-Tier Quota Today</div>
+          <div class="kpi-value">${c.calls_today} / ${c.daily_free_tier_limit}</div>
+          <div class="kpi-sub">${c.quota_utilization_pct}% utilized</div>
+        </div>
+      `;
+
+      document.querySelector("#funnel-table tbody").innerHTML = `
+        <tr><td>Conversations</td><td>${f.conversations}</td><td>100%</td></tr>
+        <tr><td>Leads Captured</td><td>${f.leads}</td><td>${f.lead_conversion_pct}%</td></tr>
+        <tr><td>Demos Booked</td><td>${f.demos_booked}</td><td>${f.demo_booking_pct}%</td></tr>
+        <tr><td>Demos Attended</td><td>${f.attended}</td><td>${f.attendance_pct}%</td></tr>
+        <tr><td>Enrolled</td><td>${f.enrolled}</td><td>${f.enrolment_pct}%</td></tr>
+      `;
+
+      const providers = c.providers || [];
+      document.querySelector("#provider-table tbody").innerHTML = providers.length
+        ? providers.map((p) => `
+            <tr>
+              <td>${escapeHtml(p.provider)}</td>
+              <td>${p.replies}</td>
+              <td>${p.input_tokens}</td>
+              <td>${p.output_tokens}</td>
+              <td>$0.00</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="5" style="color:var(--muted);">No AI replies recorded yet.</td></tr>`;
+
+      const unanswered = q.recent_unanswered || [];
+      document.querySelector("#unanswered-table tbody").innerHTML = unanswered.length
+        ? unanswered.map((u) => `
+            <tr>
+              <td>${escapeHtml(u.conversation_id)}</td>
+              <td>${escapeHtml(u.reason)}</td>
+              <td>${escapeHtml(u.summary)}</td>
+              <td>${escapeHtml(u.created_at)}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="4" style="color:var(--muted);">No unanswered questions logged yet.</td></tr>`;
+    }
+
+    loadConversations();
+  </script>
+</body>
+</html>

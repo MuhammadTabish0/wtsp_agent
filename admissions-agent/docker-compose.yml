@@ -1,0 +1,150 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: admissions-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-admissions}
+      POSTGRES_USER: ${POSTGRES_USER:-admissions}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admissions}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./app/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admissions} -d ${POSTGRES_DB:-admissions}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: admissions-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: admissions-waha
+    restart: unless-stopped
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: WEBJS
+      WAHA_API_KEY: ${WAHA_API_KEY:-change-this-waha-key}
+      WHATSAPP_HOOK_URL: http://app:8000/webhooks/waha
+      WHATSAPP_HOOK_EVENTS: message
+    ports:
+      - "3000:3000"
+    volumes:
+      - waha_sessions:/app/.sessions
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: admissions-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://admissions:admissions@postgres:5432/admissions}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      WAHA_URL: ${WAHA_URL:-http://waha:3000}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/healthz"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: admissions-worker
+    restart: unless-stopped
+    command: ["celery", "-A", "app.jobs.celery_app:celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://admissions:admissions@postgres:5432/admissions}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      WAHA_URL: ${WAHA_URL:-http://waha:3000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: admissions-beat
+    restart: unless-stopped
+    command: ["celery", "-A", "app.jobs.celery_app:celery_app", "beat", "--loglevel=info"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://admissions:admissions@postgres:5432/admissions}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      WAHA_URL: ${WAHA_URL:-http://waha:3000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # --- Optional Profile: Local Free LLM via Ollama (--profile ollama) ---
+  ollama:
+    image: ollama/ollama:latest
+    container_name: admissions-ollama
+    profiles: ["ollama"]
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  # --- Optional Profile: Free Self-Hosted Monitoring (--profile monitoring) ---
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: admissions-uptime-kuma
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - uptime_kuma_data:/app/data
+
+  # --- Optional Profile: Free HTTPS Tunnel (--profile tunnel) ---
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: admissions-cloudflared
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:-}"]
+    depends_on:
+      - app
+
+volumes:
+  postgres_data:
+  redis_data:
+  waha_sessions:
+  ollama_data:
+  uptime_kuma_data:

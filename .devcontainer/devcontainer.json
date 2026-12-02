@@ -1,0 +1,40 @@
+{
+  "name": "Zero-Cost AI Admissions Agent",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": true,
+      "dockerDashComposeVersion": "v2"
+    }
+  },
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "postCreateCommand": "bash -lc 'cd admissions-agent && pip install --no-cache-dir -r requirements.txt && ([ -f .env ] || cp .env.example .env) && python -m app.db.seed'",
+  "forwardPorts": [8000, 3000, 3001],
+  "portsAttributes": {
+    "8000": {
+      "label": "Admissions Agent (Widget / Staff Inbox / Admin)",
+      "onAutoForward": "openBrowserOnce"
+    },
+    "3000": {
+      "label": "WAHA WhatsApp Bridge (Optional Docker Compose)",
+      "onAutoForward": "silent"
+    },
+    "3001": {
+      "label": "Uptime Kuma Monitoring (Optional Docker Compose)",
+      "onAutoForward": "silent"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": ["admissions-agent/tests"]
+      }
+    }
+  }
+}
