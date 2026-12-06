@@ -205,10 +205,10 @@ class LLMClient:
         self.fast_models: dict[str, str] = {
             "gemini": gemini_model
             or (getattr(cfg, "GEMINI_MODEL", None) if cfg else None)
-            or "gemini-2.5-flash",
+            or "gemini-3.5-flash-lite",
             "groq": groq_model
             or (getattr(cfg, "GROQ_MODEL", None) if cfg else None)
-            or "llama-3.1-8b-instant",
+            or "openai/gpt-oss-120b",
             "ollama": ollama_model
             or (getattr(cfg, "OLLAMA_MODEL", None) if cfg else None)
             or "qwen2.5:7b",
@@ -220,7 +220,7 @@ class LLMClient:
             or self.fast_models["gemini"],
             "groq": groq_strong_model
             or (getattr(cfg, "GROQ_STRONG_MODEL", None) if cfg else None)
-            or "llama-3.3-70b-versatile",
+            or "openai/gpt-oss-120b",
             "ollama": ollama_strong_model
             or (getattr(cfg, "OLLAMA_STRONG_MODEL", None) if cfg else None)
             or self.fast_models["ollama"],
