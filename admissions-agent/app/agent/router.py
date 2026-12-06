@@ -45,14 +45,14 @@ class ModelRouter:
             cfg = None
 
         self.fast_models: dict[str, str] = fast_models or {
-            "gemini": getattr(cfg, "GEMINI_MODEL", "gemini-2.5-flash"),
-            "groq": getattr(cfg, "GROQ_MODEL", "llama-3.3-70b-versatile"),
+            "gemini": getattr(cfg, "GEMINI_MODEL", "gemini-3.5-flash-lite"),
+            "groq": getattr(cfg, "GROQ_MODEL", "openai/gpt-oss-120b"),
             "ollama": getattr(cfg, "OLLAMA_MODEL", "qwen2.5:7b"),
             "mock": "mock-fast",
         }
         self.strong_models: dict[str, str] = strong_models or {
-            "gemini": getattr(cfg, "GEMINI_STRONG_MODEL", "gemini-2.5-pro"),
-            "groq": getattr(cfg, "GROQ_STRONG_MODEL", "llama-3.3-70b-versatile"),
+            "gemini": getattr(cfg, "GEMINI_STRONG_MODEL", "gemini-3.5-flash-lite"),
+            "groq": getattr(cfg, "GROQ_STRONG_MODEL", "openai/gpt-oss-120b"),
             "ollama": getattr(cfg, "OLLAMA_STRONG_MODEL", "qwen2.5:14b"),
             "mock": "mock-strong",
         }

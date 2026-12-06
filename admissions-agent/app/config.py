@@ -36,13 +36,13 @@ class Settings(BaseSettings):
     LLM_FALLBACK_CHAIN: str = "gemini,groq,ollama"
 
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
-    GEMINI_STRONG_MODEL: str = "gemini-2.5-pro"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_STRONG_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai"
 
     GROQ_API_KEY: str = ""
-    GROQ_MODEL: str = "llama-3.3-70b-versatile"
-    GROQ_STRONG_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+    GROQ_STRONG_MODEL: str = "openai/gpt-oss-120b"
     GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
 
     OLLAMA_BASE_URL: str = "http://localhost:11434"
@@ -84,6 +84,9 @@ class Settings(BaseSettings):
     VIEWER_USERNAME: str = "viewer"
     VIEWER_PASSWORD: str = ""
     ADMIN_SECRET_KEY: str = "dev-admin-secret-key-change-in-production"
+    # Use X-Forwarded-Host/Proto from a reverse proxy (Codespaces, Cloudflare
+    # Tunnel) so redirects point at the public URL instead of localhost.
+    TRUST_FORWARDED_HEADERS: bool = True
 
     # Gateway, Reminders & Quotas
     DEBOUNCE_SECONDS: float = 3.0
