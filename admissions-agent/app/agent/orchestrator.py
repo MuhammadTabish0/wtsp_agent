@@ -219,7 +219,12 @@ class AgentOrchestrator:
             )
 
         # Load recent non-private conversation history (~20 messages)
-        history_messages = await self._load_history(db, conv_uuid, masked_text)
+        history_messages = await self._load_history(
+            db,
+            conv_uuid,
+            masked_text,
+            already_persisted=not save_student_message,
+        )
 
         # Load small FAQ text if under token budget (<20k tokens)
         faq_text = await get_small_faq_text(db)
@@ -631,8 +636,16 @@ class AgentOrchestrator:
         db: AsyncSession,
         conversation_id: uuid.UUID,
         latest_student_text: str,
+        *,
+        already_persisted: bool = False,
     ) -> list[dict[str, str]]:
-        """Load the last `history_limit` non-private messages as plain-text chat turns."""
+        """Load the last `history_limit` non-private messages as plain-text chat turns.
+
+        When the gateway has already stored the student's message(s) (WhatsApp /
+        Chatwoot, where a debounced burst of several messages becomes one turn),
+        the stored rows ARE the latest turn, so the combined text is not appended
+        again. Bodies are re-masked so older rows can never leak CNIC/card numbers.
+        """
         stmt = (
             select(Message)
             .where(
@@ -651,10 +664,17 @@ class AgentOrchestrator:
             if not row.body:
                 continue
             role = "user" if row.sender == "student" else "assistant"
-            history.append({"role": role, "content": row.body})
+            history.append({"role": role, "content": mask_pii(row.body)[0]})
 
-        # Ensure the current student message is at the end if caller skipped saving it
-        if not history or history[-1]["role"] != "user" or history[-1]["content"] != latest_student_text:
+        if already_persisted:
+            # Stored rows already hold this turn; only add it if they somehow don't.
+            if not history or history[-1]["role"] != "user":
+                history.append({"role": "user", "content": latest_student_text})
+        elif (
+            not history
+            or history[-1]["role"] != "user"
+            or history[-1]["content"] != latest_student_text
+        ):
             history.append({"role": "user", "content": latest_student_text})
 
         return history

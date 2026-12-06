@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import hmac
 import logging
 import uuid
 from collections import deque
@@ -15,10 +13,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.admin.auth import authenticate_staff, check_credentials
 from app.channels.chatwoot import get_chatwoot_client
-from app.channels.waha import get_waha_client
+from app.channels.waha import get_waha_client, whatsapp_target_for_contact
 from app.channels.web_widget import ws_hub
-from app.config import get_settings
 from app.db.models import AuditLog, Contact, Conversation, Lead, Message, Ticket
 from app.db.session import get_db
 
@@ -41,60 +39,9 @@ async def notify_staff(event: str, payload: dict[str, Any]) -> None:
     logger.info("Staff alert [%s]: %s", event, payload)
 
 
-def _staff_users() -> dict[str, tuple[str, str]]:
-    """Return mapping of username -> (password, role)."""
-    settings = get_settings()
-    return {
-        settings.ADMIN_USERNAME: (settings.ADMIN_PASSWORD, "admin"),
-        "counsellor": (settings.ADMIN_PASSWORD, "counsellor"),
-        "viewer": (settings.ADMIN_PASSWORD, "viewer"),
-    }
-
-
 def _authenticate_staff(request: Request, require_write: bool = False) -> dict[str, str]:
-    """Authenticate staff via session cookie or HTTP Basic auth.
-
-    In production (``APP_ENV == 'production'``), credentials are strictly required.
-    In local dev/test mode, valid credentials are verified when supplied and
-    missing credentials default to local dev admin so automated tests work smoothly.
-    """
-    settings = get_settings()
-    users = _staff_users()
-
-    # 1. Check session cookie (set via SQLAdmin or /api/staff/login)
-    session = request.scope.get("session")
-    if isinstance(session, dict) and session.get("staff_user"):
-        user = str(session["staff_user"])
-        role = str(session.get("staff_role", "viewer"))
-        if require_write and role == "viewer":
-            raise HTTPException(status_code=403, detail="Viewer role cannot modify conversations")
-        return {"username": user, "role": role}
-
-    # 2. Check HTTP Basic Auth header
-    auth_header = request.headers.get("authorization", "")
-    if auth_header.lower().startswith("basic "):
-        try:
-            decoded = base64.b64decode(auth_header[6:].strip()).decode("utf-8")
-            username, password = decoded.split(":", 1)
-        except Exception as exc:
-            raise HTTPException(status_code=401, detail="Malformed Authorization header") from exc
-
-        expected = users.get(username)
-        if expected is None or not hmac.compare_digest(password, expected[0]):
-            raise HTTPException(status_code=401, detail="Invalid staff credentials")
-        role = expected[1]
-        if require_write and role == "viewer":
-            raise HTTPException(status_code=403, detail="Viewer role cannot modify conversations")
-        return {"username": username, "role": role}
-
-    if settings.APP_ENV == "production":
-        raise HTTPException(
-            status_code=401,
-            detail="Staff authentication required",
-            headers={"WWW-Authenticate": "Basic"},
-        )
-
-    return {"username": settings.ADMIN_USERNAME, "role": "admin"}
+    """Authenticate staff (always required; see app.admin.auth)."""
+    return authenticate_staff(request, require_write=require_write)
 
 
 def _parse_uuid(value: str) -> uuid.UUID:
@@ -121,12 +68,10 @@ class StaffResolveRequest(BaseModel):
 
 @router.post("/login")
 async def staff_login(payload: StaffLoginRequest, request: Request) -> dict[str, Any]:
-    users = _staff_users()
-    expected = users.get(payload.username)
-    if expected is None or not hmac.compare_digest(payload.password, expected[0]):
+    role = check_credentials(payload.username, payload.password)
+    if role is None:
         raise HTTPException(status_code=401, detail="Invalid username or password")
 
-    role = expected[1]
     if "session" in request.scope:
         request.session["staff_user"] = payload.username
         request.session["staff_role"] = role
@@ -393,7 +338,7 @@ async def staff_reply(
                 str(conv.chatwoot_conversation_id), msg.body or ""
             )
         elif conv.channel == "whatsapp" and contact is not None:
-            target = contact.wa_bsuid or contact.phone_e164
+            target = whatsapp_target_for_contact(contact)
             if target:
                 delivery = await get_waha_client().send_text(target, msg.body or "")
         elif conv.channel == "web":

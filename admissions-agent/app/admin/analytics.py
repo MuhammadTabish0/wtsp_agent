@@ -9,11 +9,16 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.admin.auth import require_staff
 from app.config import get_settings
 from app.db.models import Booking, Conversation, Course, Enrolment, Lead, Message
 from app.db.session import get_db
 
-router = APIRouter(prefix="/api/analytics", tags=["analytics"])
+router = APIRouter(
+    prefix="/api/analytics",
+    tags=["analytics"],
+    dependencies=[Depends(require_staff)],
+)
 
 
 def _safe_pct(numerator: int, denominator: int) -> float:

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import hmac
 import logging
 from typing import Any
 
 from fastapi import FastAPI
 from starlette.requests import Request
 
+from app.admin.auth import check_credentials, staff_users
 from app.config import get_settings
 from app.db.models import (
     AuditLog,
@@ -38,16 +38,6 @@ except ImportError:  # pragma: no cover - optional in minimal environments
     _SQLADMIN_AVAILABLE = False
 
 
-def _role_users() -> dict[str, tuple[str, str]]:
-    """Map username -> (password, role) supporting admin, counsellor, and viewer."""
-    settings = get_settings()
-    return {
-        settings.ADMIN_USERNAME: (settings.ADMIN_PASSWORD, "admin"),
-        "counsellor": (settings.ADMIN_PASSWORD, "counsellor"),
-        "viewer": (settings.ADMIN_PASSWORD, "viewer"),
-    }
-
-
 if _SQLADMIN_AVAILABLE:
 
     class AdminAuthBackend(AuthenticationBackend):
@@ -57,12 +47,10 @@ if _SQLADMIN_AVAILABLE:
             form = await request.form()
             username = str(form.get("username", "")).strip()
             password = str(form.get("password", ""))
-            users = _role_users()
-            expected = users.get(username)
-            if expected is None or not hmac.compare_digest(password, expected[0]):
+            role = check_credentials(username, password)
+            if role is None:
                 return False
 
-            role = expected[1]
             request.session.update(
                 {
                     "token": f"{username}:{role}",
@@ -77,7 +65,8 @@ if _SQLADMIN_AVAILABLE:
             return True
 
         async def authenticate(self, request: Request) -> bool:
-            return bool(request.session.get("token"))
+            user = request.session.get("staff_user")
+            return bool(request.session.get("token")) and user in staff_users()
 
     class _RoleAwareModelView(ModelView):
         """Base view checking session authentication and RBAC role."""
@@ -89,6 +78,8 @@ if _SQLADMIN_AVAILABLE:
 
         def is_accessible(self, request: Request) -> bool:
             if not request.session.get("token"):
+                return False
+            if request.session.get("staff_user") not in staff_users():
                 return False
             return self._role(request) in self.allowed_roles
 
