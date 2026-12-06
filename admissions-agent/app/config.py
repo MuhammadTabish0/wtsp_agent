@@ -84,6 +84,9 @@ class Settings(BaseSettings):
     VIEWER_USERNAME: str = "viewer"
     VIEWER_PASSWORD: str = ""
     ADMIN_SECRET_KEY: str = "dev-admin-secret-key-change-in-production"
+    # Use X-Forwarded-Host/Proto from a reverse proxy (Codespaces, Cloudflare
+    # Tunnel) so redirects point at the public URL instead of localhost.
+    TRUST_FORWARDED_HEADERS: bool = True
 
     # Gateway, Reminders & Quotas
     DEBOUNCE_SECONDS: float = 3.0
