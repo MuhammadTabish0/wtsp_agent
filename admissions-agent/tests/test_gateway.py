@@ -21,6 +21,14 @@ from app.jobs.reminders import send_demo_reminders_24h
 WEBHOOK_HEADERS = {"X-Webhook-Secret": "test-webhook-secret"}
 
 
+def settings_admin_user() -> str:
+    return get_settings().ADMIN_USERNAME
+
+
+def settings_admin_password() -> str:
+    return get_settings().ADMIN_PASSWORD
+
+
 def _waha_payload(
     *,
     msg_id: str,
@@ -55,7 +63,12 @@ async def test_healthz_and_analytics_summary(async_client: httpx.AsyncClient):
     assert data["monthly_cost_usd"] == 0.0
 
     # Zero-cost analytics endpoint
-    analytics = await async_client.get("/api/analytics/summary")
+    # Analytics needs a staff login
+    anon = await async_client.get("/api/analytics/summary")
+    assert anon.status_code == 401
+    analytics = await async_client.get(
+        "/api/analytics/summary", auth=(settings_admin_user(), settings_admin_password())
+    )
     assert analytics.status_code == 200
     a_data = analytics.json()
     assert "funnel" in a_data

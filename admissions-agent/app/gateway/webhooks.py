@@ -14,6 +14,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agent.guards import mask_pii
 from app.channels.chatwoot import get_chatwoot_client
 from app.channels.waha import (
     default_send_otp,
@@ -81,10 +82,19 @@ def _verify_webhook_secret(request: Request, raw_body: bytes) -> None:
         or request.headers.get("x-chatwoot-signature")
     )
     if sig_header:
-        sig_value = sig_header.split("=", 1)[-1].strip()
-        expected = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
-        if hmac.compare_digest(sig_value.lower(), expected.lower()):
-            return
+        sig_value = sig_header.split("=", 1)[-1].strip().lower()
+        # WAHA sends X-Webhook-Hmac-Algorithm (sha512 by default); others use sha256.
+        algo_name = (request.headers.get("x-webhook-hmac-algorithm") or "").strip().lower()
+        if algo_name in ("sha512", "sha-512"):
+            candidates = [hashlib.sha512]
+        elif algo_name in ("sha256", "sha-256"):
+            candidates = [hashlib.sha256]
+        else:
+            candidates = [hashlib.sha256, hashlib.sha512]
+        for algo in candidates:
+            expected = hmac.new(secret.encode("utf-8"), raw_body, algo).hexdigest()
+            if hmac.compare_digest(sig_value, expected):
+                return
 
     raise HTTPException(status_code=401, detail="Invalid webhook authentication")
 
@@ -315,8 +325,10 @@ async def waha_webhook(
         "sticker",
     }
 
-    # Persist the incoming student message immediately for auditability & dedup
-    stored_body = body if body else "[media/voice attachment]"
+    # Persist the incoming student message immediately for auditability & dedup.
+    # CNIC / card numbers are masked before storage so they never reach the DB,
+    # the staff inbox, or (via history) the LLM.
+    stored_body = mask_pii(body)[0] if body else "[media/voice attachment]"
     student_msg = Message(
         conversation_id=conv.id,
         sender="student",
@@ -577,7 +589,7 @@ async def chatwoot_webhook(
 
     body = str(data.get("content") or "").strip()
     attachments = data.get("attachments") or []
-    stored_body = body if body else "[attachment]"
+    stored_body = mask_pii(body)[0] if body else "[attachment]"
 
     db.add(
         Message(

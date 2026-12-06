@@ -30,15 +30,40 @@ def normalize_whatsapp_chat_id(phone_or_chat_id: str) -> str:
     return f"{digits}@c.us"
 
 
+_PHONE_CHAT_SUFFIXES = ("@c.us", "@s.whatsapp.net")
+
+
 def extract_e164_from_chat_id(chat_id: str) -> str | None:
-    """Extract an E.164 phone number (+92...) from a WAHA chatId when possible."""
+    """Extract an E.164 phone number (+92...) from a phone-based WAHA chatId.
+
+    Only ``...@c.us`` / ``...@s.whatsapp.net`` IDs carry a phone number. WhatsApp
+    privacy IDs (``...@lid``) and any other kind return None: their digits are an
+    opaque identifier, not a phone number, and must never be stored as a verified phone.
+    """
     if not chat_id:
         return None
-    local = chat_id.split("@", 1)[0]
+    raw = chat_id.strip()
+    lowered = raw.lower()
+    if "@" in raw and not lowered.endswith(_PHONE_CHAT_SUFFIXES):
+        return None
+    local = raw.split("@", 1)[0].split(":", 1)[0]  # drop any ":device" suffix
     digits = "".join(ch for ch in local if ch.isdigit())
     if len(digits) < 10 or len(digits) > 15:
         return None
     return f"+{digits}"
+
+
+def whatsapp_target_for_contact(contact: Any) -> str | None:
+    """Best WhatsApp destination for a contact.
+
+    Prefer the WAHA chat ID the student actually wrote from (works for ``@lid``
+    chats too), then fall back to a phone number.
+    """
+    wa_id = getattr(contact, "wa_bsuid", None)
+    if wa_id and "@" in str(wa_id):
+        return str(wa_id)
+    phone = getattr(contact, "phone_e164", None)
+    return phone or None
 
 
 class WAHAClient:

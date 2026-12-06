@@ -18,6 +18,7 @@ from app.config import get_settings
 from app.db.models import AuditLog, Contact, Conversation, Message
 from app.db.session import get_db, get_session_factory
 from app.gateway.locks import get_lock_manager
+from app.agent.guards import mask_pii
 from app.gateway.rate_limit import get_widget_rate_limiter
 
 logger = logging.getLogger(__name__)
@@ -197,6 +198,8 @@ async def _process_web_turn(
 
     now = datetime.now(timezone.utc)
     conv.last_inbound_at = now
+    # Never store CNIC / card numbers, even on paths that skip the agent.
+    stored_text, _ = mask_pii(text)
 
     normalized = text.strip().lower()
     if normalized in OPT_OUT_KEYWORDS:
@@ -205,7 +208,7 @@ async def _process_web_turn(
         student_msg = Message(
             conversation_id=conv.id,
             sender="student",
-            body=text,
+            body=stored_text,
         )
         confirm_text = (
             "You have been unsubscribed from automated reminders and follow-ups. "
@@ -243,13 +246,13 @@ async def _process_web_turn(
         student_msg = Message(
             conversation_id=conv.id,
             sender="student",
-            body=text,
+            body=stored_text,
         )
         db.add(student_msg)
         await db.commit()
         await notify_staff(
             "student_message",
-            {"conversation_id": str(conv.id), "body": text, "channel": "web"},
+            {"conversation_id": str(conv.id), "body": stored_text, "channel": "web"},
         )
         return SendWebMessageResponse(
             conversation_id=str(conv.id),
@@ -361,7 +364,9 @@ async def send_chat_message(
 
     conv_uuid = _parse_uuid(payload.conversation_id)
     conv = await db.get(Conversation, conv_uuid)
-    if conv is None:
+    # Only website conversations are reachable here; a WhatsApp/Chatwoot
+    # conversation ID must never let someone read or write that chat.
+    if conv is None or conv.channel != "web":
         raise HTTPException(status_code=404, detail="Conversation not found")
 
     contact = await db.get(Contact, conv.contact_id)
@@ -400,7 +405,9 @@ async def get_chat_history(
     """Return non-private messages for a website chat conversation."""
     conv_uuid = _parse_uuid(conversation_id)
     conv = await db.get(Conversation, conv_uuid)
-    if conv is None:
+    # Only website conversations are reachable here; a WhatsApp/Chatwoot
+    # conversation ID must never let someone read or write that chat.
+    if conv is None or conv.channel != "web":
         raise HTTPException(status_code=404, detail="Conversation not found")
 
     stmt = (
@@ -436,8 +443,14 @@ async def websocket_chat(websocket: WebSocket, conversation_id: str) -> None:
         await websocket.close(code=1008, reason="Invalid conversation_id")
         return
 
-    await ws_hub.connect(conversation_id, websocket)
     session_factory = get_session_factory()
+    async with session_factory() as db:
+        existing = await db.get(Conversation, conv_uuid)
+        if existing is None or existing.channel != "web":
+            await websocket.close(code=1008, reason="Conversation not found")
+            return
+
+    await ws_hub.connect(conversation_id, websocket)
 
     try:
         while True:
@@ -466,7 +479,7 @@ async def websocket_chat(websocket: WebSocket, conversation_id: str) -> None:
 
             async with session_factory() as db:
                 conv = await db.get(Conversation, conv_uuid)
-                if conv is None:
+                if conv is None or conv.channel != "web":
                     await websocket.send_json(
                         {"type": "error", "detail": "Conversation not found."}
                     )

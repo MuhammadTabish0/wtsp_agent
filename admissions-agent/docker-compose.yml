@@ -40,7 +40,10 @@ services:
     environment:
       WHATSAPP_DEFAULT_ENGINE: WEBJS
       WAHA_API_KEY: ${WAHA_API_KEY:-change-this-waha-key}
-      WHATSAPP_HOOK_URL: http://app:8000/webhooks/waha
+      # The app rejects webhooks without WEBHOOK_SECRET. WAHA's global webhook
+      # cannot add custom headers, so pass the secret on the internal URL
+      # (this traffic never leaves the Docker network).
+      WHATSAPP_HOOK_URL: http://app:8000/webhooks/waha?secret=${WEBHOOK_SECRET:?Set WEBHOOK_SECRET in .env}
       WHATSAPP_HOOK_EVENTS: message
     ports:
       - "3000:3000"
@@ -56,9 +59,9 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://admissions:admissions@postgres:5432/admissions}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      WAHA_URL: ${WAHA_URL:-http://waha:3000}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-admissions}:${POSTGRES_PASSWORD:-admissions}@postgres:5432/${POSTGRES_DB:-admissions}
+      REDIS_URL: redis://redis:6379/0
+      WAHA_URL: http://waha:3000
     ports:
       - "8000:8000"
     depends_on:
@@ -82,9 +85,9 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://admissions:admissions@postgres:5432/admissions}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      WAHA_URL: ${WAHA_URL:-http://waha:3000}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-admissions}:${POSTGRES_PASSWORD:-admissions}@postgres:5432/${POSTGRES_DB:-admissions}
+      REDIS_URL: redis://redis:6379/0
+      WAHA_URL: http://waha:3000
     depends_on:
       postgres:
         condition: service_healthy
@@ -101,9 +104,9 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://admissions:admissions@postgres:5432/admissions}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      WAHA_URL: ${WAHA_URL:-http://waha:3000}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-admissions}:${POSTGRES_PASSWORD:-admissions}@postgres:5432/${POSTGRES_DB:-admissions}
+      REDIS_URL: redis://redis:6379/0
+      WAHA_URL: http://waha:3000
     depends_on:
       postgres:
         condition: service_healthy

@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.admin.analytics import router as analytics_router
+from app.admin.auth import authenticate_staff
 from app.admin.staff_inbox import router as staff_router
 from app.admin.views import setup_admin
 from app.channels.web_widget import router as web_widget_router
@@ -46,9 +47,35 @@ async def _try_connect_redis(redis_url: str) -> Any | None:
         return None
 
 
+_PLACEHOLDER_SECRETS = {
+    "changeme123",
+    "change-this-strong-password",
+    "dev-admin-secret-key-change-in-production",
+    "change-this-random-64-char-secret-key",
+    "dev-webhook-secret",
+    "change-this-webhook-secret",
+}
+
+
+def _check_default_secrets(settings: Any) -> None:
+    """Refuse to start in production with placeholder passwords or secrets."""
+    weak = [
+        name
+        for name in ("ADMIN_PASSWORD", "ADMIN_SECRET_KEY", "WEBHOOK_SECRET")
+        if getattr(settings, name, "") in _PLACEHOLDER_SECRETS
+    ]
+    if not weak:
+        return
+    msg = f"Placeholder values still set for: {', '.join(weak)}. Change them in .env."
+    if settings.APP_ENV == "production":
+        raise RuntimeError(msg)
+    logger.warning(msg)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    _check_default_secrets(settings)
     await init_db()
 
     redis_client = None
@@ -85,7 +112,9 @@ def create_app() -> FastAPI:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
-        allow_credentials=True,
+        # The embeddable widget never sends cookies; staff/admin cookies must not
+        # be usable from other sites.
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -133,7 +162,10 @@ def create_app() -> FastAPI:
         )
 
     @application.get("/staff", include_in_schema=False)
-    async def staff_inbox_page() -> Any:
+    async def staff_inbox_page(request: Request) -> Any:
+        # Ask the browser for credentials here; it then reuses them for the
+        # page's /api/staff/* and /api/analytics/* calls. A /admin login works too.
+        authenticate_staff(request)
         staff_file = STATIC_DIR / "staff_inbox.html"
         if staff_file.exists():
             return FileResponse(str(staff_file))

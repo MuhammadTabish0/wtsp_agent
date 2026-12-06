@@ -75,8 +75,14 @@ class Settings(BaseSettings):
     JITSI_BASE_URL: str = "https://meet.jit.si"
 
     # Admin Panel & Staff Inbox Authentication
+    # Each role has its own password; counsellor/viewer accounts are disabled
+    # until their password is set.
     ADMIN_USERNAME: str = "admin"
     ADMIN_PASSWORD: str = "changeme123"
+    COUNSELLOR_USERNAME: str = "counsellor"
+    COUNSELLOR_PASSWORD: str = ""
+    VIEWER_USERNAME: str = "viewer"
+    VIEWER_PASSWORD: str = ""
     ADMIN_SECRET_KEY: str = "dev-admin-secret-key-change-in-production"
 
     # Gateway, Reminders & Quotas

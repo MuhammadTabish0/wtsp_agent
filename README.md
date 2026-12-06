@@ -26,8 +26,9 @@ A production-ready, **100% zero-cost ($0/month)** 24/7 AI Student Support & Admi
    ```
 5. Codespaces automatically forwards port **8000** (`Admissions Agent (App / Staff / Admin)`). Open these URLs from the **Ports** tab:
    - **`/`** — Website Chat Widget demo page (English, Urdu/RTL, Roman Urdu)
-   - **`/staff`** — Staff Handoff Inbox & Real-Time Funnel Analytics
-   - **`/admin`** — SQLAdmin panel (default login from `.env`: `admin` / `changeme123`)
+   - **`/staff`** — Staff Handoff Inbox & Real-Time Funnel Analytics (login required)
+   - **`/admin`** — SQLAdmin panel (login required)
+   - Both log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env`. Change the example password first; set `COUNSELLOR_PASSWORD` / `VIEWER_PASSWORD` to enable those accounts.
    - **`/healthz`** — Service health check
 
 ---

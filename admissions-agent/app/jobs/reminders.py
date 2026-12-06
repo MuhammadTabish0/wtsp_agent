@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db.models import Booking, Contact, Course, DemoSlot
-from app.db.session import AsyncSessionLocal
+from app.db.session import AsyncSessionLocal, close_db
 from app.jobs.celery_app import celery_app
 from app.tools.booking import ensure_utc, format_pkt, get_pkt_tz
 
@@ -86,7 +86,9 @@ def can_send_to_contact(
 
 async def _default_send_reminder(contact: Contact, message: str) -> bool:
     """Default zero-cost delivery via WAHA WhatsApp client."""
-    target = contact.phone_e164 or contact.wa_bsuid
+    from app.channels.waha import whatsapp_target_for_contact
+
+    target = whatsapp_target_for_contact(contact)
     if not target:
         logger.info("Contact %s has no WhatsApp target; skipping outbound reminder.", contact.id)
         return False
@@ -403,8 +405,14 @@ def _run_async(coro: Awaitable[dict[str, Any]]) -> dict[str, Any]:
 async def _exec_with_session(
     fn: Callable[..., Awaitable[dict[str, Any]]],
 ) -> dict[str, Any]:
-    async with AsyncSessionLocal() as db:
-        return await fn(db)
+    # Each Celery task runs in a fresh event loop (asyncio.run). Pooled asyncpg
+    # connections are bound to the loop that created them, so dispose the engine
+    # before the loop closes; the next task then builds a new one on its own loop.
+    try:
+        async with AsyncSessionLocal() as db:
+            return await fn(db)
+    finally:
+        await close_db()
 
 
 @celery_app.task(name="app.jobs.reminders.task_send_demo_reminders_24h")
