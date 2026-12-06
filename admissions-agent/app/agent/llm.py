@@ -62,6 +62,9 @@ class ToolCall:
     name: str
     arguments: dict[str, Any]
     raw_arguments: str = ""
+    # Provider-specific metadata that must be echoed back verbatim (e.g. Gemini's
+    # ``extra_content.google.thought_signature``, required for multi-turn tool use).
+    extra_content: dict[str, Any] | None = None
 
 
 @dataclass
@@ -83,18 +86,20 @@ def format_assistant_tool_call_message(response: LLMResponse) -> dict[str, Any]:
     msg: dict[str, Any] = {
         "role": "assistant",
         "content": response.text or None,
-        "tool_calls": [
-            {
-                "id": tc.id,
-                "type": "function",
-                "function": {
-                    "name": tc.name,
-                    "arguments": tc.raw_arguments or json.dumps(tc.arguments),
-                },
-            }
-            for tc in response.tool_calls
-        ],
+        "tool_calls": [],
     }
+    for tc in response.tool_calls:
+        call: dict[str, Any] = {
+            "id": tc.id,
+            "type": "function",
+            "function": {
+                "name": tc.name,
+                "arguments": tc.raw_arguments or json.dumps(tc.arguments),
+            },
+        }
+        if tc.extra_content:
+            call["extra_content"] = tc.extra_content
+        msg["tool_calls"].append(call)
     return msg
 
 
@@ -413,6 +418,7 @@ class LLMClient:
                         name=name,
                         arguments=args_dict,
                         raw_arguments=raw_args,
+                        extra_content=tc.get("extra_content") or None,
                     )
                 )
 
