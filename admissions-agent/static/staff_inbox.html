@@ -3,111 +3,348 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admissions Operations Dashboard — Team Queue &amp; Analytics</title>
+  <title>ICL Technologies — AI Admissions Dashboard &amp; Team Queue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/dashboard.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Mobile Sidebar Backdrop -->
-    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
-
-    <!-- Navigation Sidebar -->
-    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
-      <div class="sidebar-brand">
+    <!-- Floating Pill Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-          </svg>
+          ICL
+          <span class="brand-dot"></span>
         </div>
         <div class="brand-text">
-          <div class="brand-name" id="brand-institute">Admissions Ops</div>
+          <div class="brand-name" id="brand-institute">ICL Technologies</div>
           <div class="brand-sub">
             <span class="cost-chip">$0.00/mo</span>
-            <span id="brand-assistant">AI + Team</span>
+            <span id="brand-assistant">AI Support Agent</span>
           </div>
         </div>
       </div>
 
-      <nav class="sidebar-nav">
-        <div class="nav-section-label">Workspace</div>
-        <button class="nav-item active" data-view="queue" id="nav-queue" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <nav class="topbar-nav" aria-label="Dashboard sections">
+        <button class="nav-pill" data-view="analytics" id="nav-analytics" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>Analytics</span>
+        </button>
+
+        <button class="nav-pill active" data-view="queue" id="nav-queue" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>Team Queue</span>
           <span class="nav-badge nav-badge-urgent hidden" id="badge-waiting">0</span>
         </button>
 
-        <button class="nav-item" data-view="analytics" id="nav-analytics" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-          <span>Analytics</span>
-        </button>
-
-        <button class="nav-item" data-view="leads" id="nav-leads" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <button class="nav-pill" data-view="leads" id="nav-leads" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
           <span>Leads &amp; Demos</span>
-          <span class="nav-badge nav-badge-amber hidden" id="badge-hot-leads">0</span>
+          <span class="nav-badge nav-badge-lime hidden" id="badge-hot-leads">0</span>
         </button>
 
-        <button class="nav-item" data-view="alerts" id="nav-alerts" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span>Live Alerts</span>
+        <button class="nav-pill" data-view="alerts" id="nav-alerts" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Alerts</span>
           <span class="nav-badge nav-badge-neutral hidden" id="badge-alerts">0</span>
         </button>
 
-        <div class="nav-section-label">Knowledge &amp; Tools</div>
-        <button class="nav-item" id="nav-add-kb" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="9" y1="10" x2="15" y2="10"/></svg>
-          <span>Add FAQ to AI KB</span>
+        <button class="nav-pill" data-view="integrate" id="nav-integrate" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>Integrate Demo</span>
         </button>
-
-        <a class="nav-item" href="/admin">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-          <span>SQLAdmin DB</span>
-        </a>
-
-        <a class="nav-item" href="/">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          <span>Website Chat Demo</span>
-        </a>
       </nav>
 
-      <div class="sidebar-footer">
-        <div class="connection-row">
-          <span class="live-indicator" id="live-status" title="Real-time dashboard synchronization">
-            <span class="live-dot polling" id="live-dot"></span>
-            <span id="live-label">Connecting...</span>
-          </span>
-          <button class="btn btn-icon-sm btn-ghost" id="btn-theme" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
-            <svg id="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          </button>
-        </div>
+      <div class="topbar-right">
+        <span class="live-pill" id="live-status" title="Real-time dashboard synchronization">
+          <span class="live-dot polling" id="live-dot"></span>
+          <span id="live-label">Connecting</span>
+        </span>
 
-        <div class="staff-card">
-          <div class="avatar avatar-sm" id="staff-avatar">ST</div>
-          <div class="staff-info">
-            <div class="staff-name" id="staff-username">Staff</div>
+        <button class="icon-circle" id="btn-theme" type="button" title="Switch ICL Light / Obsidian Dark theme" aria-label="Toggle theme">
+          <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+
+        <a class="icon-circle" href="/admin" title="SQLAdmin Database Panel" aria-label="SQLAdmin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </a>
+
+        <a class="icon-circle" href="/" title="Live Website Chat Demo" aria-label="Demo Site">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </a>
+
+        <div class="staff-pill">
+          <div class="avatar" id="staff-avatar">AD</div>
+          <div class="staff-meta">
+            <div class="staff-name" id="staff-username">Admin</div>
             <div class="staff-role" id="staff-role">Loading...</div>
           </div>
           <button class="btn btn-icon-sm btn-ghost" id="btn-logout" type="button" title="Sign out" aria-label="Sign out">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           </button>
         </div>
       </div>
-    </aside>
+    </header>
 
-    <!-- Main Workspace Area -->
-    <div class="main-area">
-      <!-- Mobile Header -->
-      <header class="mobile-topbar">
-        <button class="btn btn-icon" id="btn-mobile-menu" type="button" aria-label="Open menu">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        </button>
-        <strong id="mobile-view-title">Team Queue</strong>
-        <button class="btn btn-sm" id="btn-mobile-refresh" type="button">Refresh</button>
-      </header>
+    <main class="main-area">
+      <!-- ================================================================
+           VIEW 1: ANALYTICS BENTO DASHBOARD
+           ================================================================ -->
+      <section class="view-pane hidden" id="view-analytics" aria-label="Analytics dashboard">
+        <div class="view-scroll">
+          <div class="view-container">
+            <!-- Greeting + Period Switcher -->
+            <div class="greeting-row">
+              <div>
+                <h1 class="greeting-title">
+                  Welcome back, <span class="muted-name" id="greeting-username">Team</span>
+                </h1>
+                <p class="greeting-sub" id="analytics-subtitle">
+                  Admissions funnel, AI self-serve rate, team referrals, and $0.00 cost telemetry
+                </p>
+              </div>
+
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div class="segmented" id="range-selector" role="group" aria-label="Date range">
+                  <button type="button" data-days="7">7D</button>
+                  <button type="button" data-days="14">14D</button>
+                  <button type="button" data-days="30">30D</button>
+                  <button type="button" data-days="90">90D</button>
+                  <button type="button" data-days="0" class="active">All Time</button>
+                </div>
+                <button class="btn btn-sm" id="btn-refresh-analytics" type="button">Refresh</button>
+              </div>
+            </div>
+
+            <!-- Live Pending Handoffs Banner -->
+            <div class="action-banner hidden" id="analytics-waiting-banner">
+              <div class="action-banner-left">
+                <div class="action-banner-icon">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <div>
+                  <div class="action-banner-title" id="banner-waiting-title">Students waiting for a team reply</div>
+                  <div class="action-banner-sub" id="banner-waiting-sub">Jump directly into the referred queue.</div>
+                </div>
+              </div>
+              <button class="btn btn-lime btn-sm" id="btn-banner-open-queue" type="button">
+                Answer Referred Queue &rarr;
+              </button>
+            </div>
+
+            <!-- HERO BAND: Total Conversations + Segmented Barcode Distribution -->
+            <div class="hero-band">
+              <div class="hero-left">
+                <div class="hero-eyebrow">
+                  <span>Total Conversations</span>
+                  <span class="pill pill-bot">$0.00/mo Stack</span>
+                </div>
+                <div class="hero-number-row">
+                  <span class="hero-big-num tabular" id="hero-conv-total">0</span>
+                  <span class="hero-delta tabular" id="hero-selfserve-pill">0% AI Self-Serve</span>
+                </div>
+                <div class="hero-subline" id="hero-subline">
+                  WhatsApp: 0 · Website: 0 · Avg latency: 0ms
+                </div>
+                <div class="hero-actions">
+                  <button class="btn btn-primary btn-sm" id="btn-hero-open-queue" type="button">
+                    Team Queue &uarr;
+                  </button>
+                  <button class="btn btn-sm" id="btn-hero-add-kb" type="button">
+                    + Add FAQ to KB
+                  </button>
+                </div>
+              </div>
+
+              <div class="barcode-section" id="hero-barcode">
+                <!-- Populated dynamically by dashboard.js -->
+              </div>
+            </div>
+
+            <!-- BENTO ROW 1: Smooth Wave Chart | Activity by Time Heatmap | Recent Team Referrals -->
+            <div class="bento-three">
+              <!-- Card 1: Dual-Curve Wave Analytics -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title-row">
+                      <span class="card-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                      </span>
+                      <h3 class="card-title">Activity Trend</h3>
+                    </div>
+                    <div class="card-subtitle">Daily volume in PKT</div>
+                  </div>
+                  <div class="segmented" id="trend-metric-toggle">
+                    <button type="button" data-mode="conversations" class="active">Chats</button>
+                    <button type="button" data-mode="leads">Leads</button>
+                    <button type="button" data-mode="messages">Msgs</button>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="chart-legend" id="trend-chart-legend"></div>
+                  <div class="chart-container" id="trend-chart-wrap"></div>
+                </div>
+              </div>
+
+              <!-- Card 2: Activity by Time Heatmap -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title-row">
+                      <span class="card-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      </span>
+                      <h3 class="card-title">Activity by Time</h3>
+                    </div>
+                    <div class="card-subtitle">Peak student hours (PKT · Mon–Sun)</div>
+                  </div>
+                  <span class="pill pill-closed tabular" id="heatmap-peak-pill">Peak: —</span>
+                </div>
+                <div class="card-body" id="heatmap-body"></div>
+              </div>
+
+              <!-- Card 3: Recent Team Referrals -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title-row">
+                      <span class="card-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+                      </span>
+                      <h3 class="card-title">Referred to Team</h3>
+                    </div>
+                    <div class="card-subtitle">Latest human escalations — click to answer</div>
+                  </div>
+                  <button class="btn btn-xs" id="btn-card-view-queue" type="button">All &rarr;</button>
+                </div>
+                <div class="card-body" id="recent-referrals-body"></div>
+              </div>
+            </div>
+
+            <!-- BENTO ROW 2: AI Self-Serve Ring Gauge | Conversion Funnel | Channel Split & Course Demand -->
+            <div class="bento-three">
+              <!-- Card 1: Circular Progress Ring (Image 2 inspired) -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">AI Automation Rate</h3>
+                    <div class="card-subtitle">Conversations resolved without human handoff</div>
+                  </div>
+                </div>
+                <div class="ring-card-body" id="selfserve-ring-body"></div>
+              </div>
+
+              <!-- Card 2: Conversion Funnel Capsule Bars -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Admissions Funnel</h3>
+                    <div class="card-subtitle">From first chat to demo &amp; enrolment</div>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="funnel-list" id="funnel-bars"></div>
+                </div>
+              </div>
+
+              <!-- Card 3: Channel Split Donut + Course Demand -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Channels &amp; Course Demand</h3>
+                    <div class="card-subtitle">WhatsApp vs Website split &amp; top courses</div>
+                  </div>
+                </div>
+                <div class="card-body" style="gap:16px;">
+                  <div id="channel-donut-body"></div>
+                  <div style="border-top:1px solid var(--border); padding-top:12px;" id="course-demand-body"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BENTO ROW 3: Free-Tier Quota & Latency | LLM Provider Usage & Escalation Reasons -->
+            <div class="bento-two">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Zero-Cost Quota &amp; AI Speed</h3>
+                    <div class="card-subtitle">Daily free API allowance &amp; reply latency percentiles</div>
+                  </div>
+                  <span class="pill pill-lime">$0.00 / mo</span>
+                </div>
+                <div class="card-body" id="quota-latency-body"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">LLM Provider Usage</h3>
+                    <div class="card-subtitle">Replies &amp; tokens served across Gemini, Groq &amp; Ollama</div>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table" id="provider-table">
+                    <thead>
+                      <tr>
+                        <th>Provider</th>
+                        <th>Replies</th>
+                        <th>Input Tokens</th>
+                        <th>Output Tokens</th>
+                        <th>Cost</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- BENTO ROW 4: Escalation Triggers + Knowledge Gaps -->
+            <div class="bento-asym">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Top Referral Reasons</h3>
+                    <div class="card-subtitle">Why conversations get passed to staff</div>
+                  </div>
+                </div>
+                <div class="card-body" id="handoff-reasons-body"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Knowledge Gaps &amp; Unanswered Questions</h3>
+                    <div class="card-subtitle">Escalated due to missing KB info — add directly to teach the AI</div>
+                  </div>
+                  <button class="btn btn-soft-lime btn-xs" id="btn-analytics-add-kb" type="button">+ New KB Article</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table" id="unanswered-table">
+                    <thead>
+                      <tr>
+                        <th>Student</th>
+                        <th>Reason</th>
+                        <th>Summary</th>
+                        <th>Time</th>
+                        <th style="text-align:right;">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- ================================================================
-           VIEW 1: TEAM QUEUE (REFERRED USERS & CONVERSATIONS)
+           VIEW 2: TEAM QUEUE (3-PANE REFERRED USERS WORKSPACE)
            ================================================================ -->
       <section class="view-pane" id="view-queue" aria-label="Team handoff queue">
         <div class="inbox-workspace" id="inbox-workspace">
@@ -121,13 +358,13 @@
                     Needs Reply (<span id="cnt-needs-reply">0</span>)
                   </button>
                   <button class="btn btn-icon-sm btn-ghost" id="btn-refresh-queue" type="button" title="Refresh conversations" aria-label="Refresh">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                   </button>
                 </div>
               </div>
 
               <div class="search-box">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input id="queue-search" type="search" placeholder="Search student, phone, course, reason..." autocomplete="off" />
                 <button class="search-clear hidden" id="queue-search-clear" type="button" aria-label="Clear search">&times;</button>
               </div>
@@ -147,12 +384,10 @@
                 </button>
               </div>
 
-              <div class="channel-filter-row">
-                <div class="chip-group" role="group" aria-label="Channel filter">
-                  <button class="chip active" data-channel="all" type="button">All Channels</button>
-                  <button class="chip" data-channel="whatsapp" type="button">WhatsApp</button>
-                  <button class="chip" data-channel="web" type="button">Website</button>
-                </div>
+              <div class="chip-group" role="group" aria-label="Channel filter">
+                <button class="chip active" data-channel="all" type="button">All Channels</button>
+                <button class="chip" data-channel="whatsapp" type="button">WhatsApp</button>
+                <button class="chip" data-channel="web" type="button">Website</button>
               </div>
             </div>
 
@@ -163,21 +398,19 @@
 
           <!-- Center Conversation Thread -->
           <div class="thread-pane" id="thread-pane">
-            <!-- Empty state -->
             <div class="thread-empty" id="thread-empty">
               <div class="thread-empty-icon">
-                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               </div>
               <h3>Select a student conversation</h3>
               <p id="thread-empty-desc">
-                Choose a referred student from the queue on the left to review the AI handoff summary, inspect their lead details, and reply directly on WhatsApp or Website chat.
+                Review AI handoff summaries, inspect leads and demo bookings, and reply directly to students on WhatsApp or Website chat.
               </p>
               <button class="btn btn-primary hidden" id="btn-open-next-waiting" type="button">
                 Answer Next Referred Student
               </button>
             </div>
 
-            <!-- Active Conversation Container -->
             <div id="thread-active" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
               <div class="thread-header">
                 <div class="thread-header-left">
@@ -196,18 +429,12 @@
                 </div>
 
                 <div class="thread-actions" id="detail-actions">
-                  <button class="btn btn-amber btn-sm hidden" id="btn-takeover" type="button">
-                    Take Over (Pause AI)
-                  </button>
-                  <button class="btn btn-soft-brand btn-sm hidden" id="btn-return-bot" type="button">
-                    Return to AI
-                  </button>
-                  <button class="btn btn-sm hidden" id="btn-resolve-open" type="button">
-                    Resolve &amp; Close
-                  </button>
+                  <button class="btn btn-amber btn-sm hidden" id="btn-takeover" type="button">Take Over (Pause AI)</button>
+                  <button class="btn btn-soft-lime btn-sm hidden" id="btn-return-bot" type="button">Return to AI</button>
+                  <button class="btn btn-sm hidden" id="btn-resolve-open" type="button">Resolve &amp; Close</button>
                   <span class="pill pill-closed hidden" id="viewer-readonly-pill">Read-only (Viewer)</span>
-                  <button class="btn btn-icon-sm" id="btn-toggle-inspector" type="button" title="Toggle student details panel" aria-label="Toggle student details">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                  <button class="btn btn-icon-sm" id="btn-toggle-inspector" type="button" title="Toggle student details" aria-label="Toggle student details">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
                   </button>
                 </div>
               </div>
@@ -222,11 +449,7 @@
                   </div>
                   <div class="referral-summary" id="referral-summary-text"></div>
                 </div>
-                <div class="referral-actions">
-                  <button class="btn btn-xs" id="btn-referral-add-kb" type="button" title="Save official answer into AI Knowledge Base">
-                    + Add Answer to KB
-                  </button>
-                </div>
+                <button class="btn btn-xs" id="btn-referral-add-kb" type="button">+ Add Answer to KB</button>
               </div>
 
               <!-- Message Timeline -->
@@ -237,24 +460,15 @@
                 <form class="composer-box" id="reply-form">
                   <div class="composer-top">
                     <div class="mode-tabs">
-                      <button type="button" class="mode-tab active-reply" id="mode-reply-btn">
-                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
-                        Reply to Student
-                      </button>
-                      <button type="button" class="mode-tab" id="mode-private-btn">
-                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        Private Team Note
-                      </button>
+                      <button type="button" class="mode-tab active-reply" id="mode-reply-btn">Reply to Student</button>
+                      <button type="button" class="mode-tab" id="mode-private-btn">Private Note</button>
                     </div>
-
                     <div style="display:flex; align-items:center; gap:8px;">
-                      <span class="pill pill-brand" id="composer-channel-dest">Via WhatsApp</span>
+                      <span class="pill pill-bot" id="composer-channel-dest">Via WhatsApp</span>
                       <div class="templates-anchor">
-                        <button type="button" class="btn btn-xs" id="btn-templates">
-                          Quick Replies
-                        </button>
+                        <button type="button" class="btn btn-xs" id="btn-templates">Quick Replies</button>
                         <div class="templates-popover hidden" id="templates-popover">
-                          <div class="templates-popover-head">Canned Counsellor Replies (EN / Roman Urdu)</div>
+                          <div class="templates-popover-head">Canned Replies (EN / Roman Urdu)</div>
                           <div id="templates-list"></div>
                         </div>
                       </div>
@@ -273,27 +487,25 @@
                     <div class="composer-hints">
                       <span><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to send</span>
                       <span id="composer-char-count" class="tabular">0 / 4000</span>
-                      <span id="composer-optout-warn" class="pill pill-waiting hidden">Student opted out of reminders</span>
+                      <span id="composer-optout-warn" class="pill pill-waiting hidden">Student opted out</span>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-sm" id="btn-send-reply">
-                      Send Reply
-                    </button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-send-reply">Send Reply</button>
                   </div>
                 </form>
               </div>
             </div>
           </div>
 
-          <!-- Right Student 360 Context Inspector -->
+          <!-- Right Student 360 Inspector -->
           <aside class="inspector-pane" id="inspector-pane" aria-label="Student context details">
-            <div style="padding:24px 16px; color:var(--muted); font-size:0.83rem; text-align:center;" id="inspector-empty">
-              Select a conversation to view contact profile, tickets, leads, and demo bookings.
+            <div style="padding:28px 18px; color:var(--muted); font-size:0.83rem; text-align:center;" id="inspector-empty">
+              Select a conversation to view student profile, tickets, leads, and demo bookings.
             </div>
             <div id="inspector-content" class="hidden">
               <div class="inspector-section">
                 <div class="inspector-section-title">
                   <span>Student Profile</span>
-                  <button class="btn btn-icon-sm btn-ghost" id="btn-close-inspector" type="button" aria-label="Close details">&times;</button>
+                  <button class="btn btn-icon-sm btn-ghost" id="btn-close-inspector" type="button" aria-label="Close">&times;</button>
                 </div>
                 <div class="profile-grid" id="inspector-profile"></div>
               </div>
@@ -334,298 +546,121 @@
       </section>
 
       <!-- ================================================================
-           VIEW 2: ANALYTICS DASHBOARD
+           VIEW 3: LEADS, DEMO BOOKINGS & KNOWLEDGE BASE
            ================================================================ -->
-      <section class="view-pane hidden" id="view-analytics" aria-label="Analytics dashboard">
+      <section class="view-pane hidden" id="view-leads" aria-label="Leads and demos management">
         <div class="view-scroll">
-          <div class="page-header">
-            <div>
-              <h1 class="page-title">Analytics &amp; Performance</h1>
-              <p class="page-subtitle" id="analytics-subtitle">
-                Admissions funnel, AI self-serve accuracy, team handoffs, and $0.00 cost tracking
-              </p>
-            </div>
-            <div class="page-controls">
-              <div class="segmented" id="range-selector" role="group" aria-label="Date range">
-                <button type="button" data-days="7">7D</button>
-                <button type="button" data-days="14">14D</button>
-                <button type="button" data-days="30">30D</button>
-                <button type="button" data-days="90">90D</button>
-                <button type="button" data-days="0" class="active">All Time</button>
-              </div>
-              <button class="btn btn-sm" id="btn-refresh-analytics" type="button">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                Refresh
-              </button>
-            </div>
-          </div>
-
-          <!-- Live Pending Handoffs Banner -->
-          <div class="action-banner hidden" id="analytics-waiting-banner">
-            <div class="action-banner-left">
-              <div class="action-banner-icon">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              </div>
+          <div class="view-container">
+            <div class="greeting-row">
               <div>
-                <div class="action-banner-title" id="banner-waiting-title">Students are waiting for a team reply</div>
-                <div class="action-banner-sub" id="banner-waiting-sub">Jump directly to the referred queue to reply.</div>
+                <h1 class="greeting-title">Leads, Demos &amp; <span class="muted-name">Knowledge Base</span></h1>
+                <p class="greeting-sub">Qualify admissions leads, track demo attendance, and keep AI policies up to date</p>
               </div>
-            </div>
-            <button class="btn btn-amber btn-sm" id="btn-banner-open-queue" type="button">
-              Open Referred Queue &rarr;
-            </button>
-          </div>
-
-          <!-- 6-Card KPI Strip -->
-          <div class="kpi-grid" id="kpi-grid"></div>
-
-          <!-- Row 1: Daily Trend Chart + Conversion Funnel -->
-          <div class="grid-main-charts">
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h3 class="card-title">Daily Activity Trend (PKT)</h3>
-                  <div class="card-subtitle" id="trend-subtitle">Daily conversations, handoffs, and leads</div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div class="segmented" id="crm-subtabs">
+                  <button type="button" data-subtab="leads" class="active">Leads Pipeline</button>
+                  <button type="button" data-subtab="bookings">Demo Bookings</button>
+                  <button type="button" data-subtab="kb">Knowledge Base</button>
                 </div>
-                <div class="segmented" id="trend-metric-toggle">
-                  <button type="button" data-mode="conversations" class="active">Chats &amp; Handoffs</button>
-                  <button type="button" data-mode="leads">Leads &amp; Demos</button>
-                  <button type="button" data-mode="messages">Messages</button>
-                </div>
-              </div>
-              <div class="card-body">
-                <div class="chart-container" id="trend-chart-wrap"></div>
-                <div class="chart-legend" id="trend-chart-legend"></div>
+                <button class="btn btn-sm" id="btn-refresh-crm" type="button">Refresh</button>
               </div>
             </div>
 
-            <div class="card">
+            <div id="subtab-leads" class="card">
               <div class="card-header">
-                <div>
-                  <h3 class="card-title">Admissions Conversion Funnel</h3>
-                  <div class="card-subtitle">Stage-to-stage progression from first chat to enrolment</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; flex:1;">
+                  <input class="input" id="leads-search" type="search" placeholder="Search student, phone, course, city..." style="min-width:220px;" />
+                  <select class="select" id="leads-score-filter">
+                    <option value="all">All Scores</option>
+                    <option value="hot">Hot Leads</option>
+                    <option value="warm">Warm Leads</option>
+                    <option value="cold">Cold Leads</option>
+                  </select>
+                  <select class="select" id="leads-stage-filter">
+                    <option value="all">All Stages</option>
+                    <option value="new">New</option>
+                    <option value="qualified">Qualified</option>
+                    <option value="demo_booked">Demo Booked</option>
+                    <option value="attended">Attended</option>
+                    <option value="enrolled">Enrolled</option>
+                    <option value="lost">Lost</option>
+                  </select>
                 </div>
-              </div>
-              <div class="card-body">
-                <div class="funnel-list" id="funnel-bars"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 2: Channel Mix, Handoff Reasons, Course Demand -->
-          <div class="grid-three">
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h3 class="card-title">Channel &amp; Queue Mix</h3>
-                  <div class="card-subtitle">WhatsApp vs Website traffic split</div>
-                </div>
-              </div>
-              <div class="card-body" id="channel-donut-body"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h3 class="card-title">Why Users Are Referred</h3>
-                  <div class="card-subtitle">Top AI-to-human escalation triggers</div>
-                </div>
-              </div>
-              <div class="card-body" id="handoff-reasons-body"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h3 class="card-title">Course Demand &amp; Lead Quality</h3>
-                  <div class="card-subtitle">Captured leads by course and intent score</div>
-                </div>
-              </div>
-              <div class="card-body" id="course-demand-body"></div>
-            </div>
-          </div>
-
-          <!-- Row 3: Zero-Cost Quota + Latency + LLM Providers -->
-          <div class="grid-two">
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h3 class="card-title">Free-Tier Quota &amp; AI Speed</h3>
-                  <div class="card-subtitle">Daily free API allowance and response latency percentiles</div>
-                </div>
-                <span class="pill pill-bot">$0.00 / Month</span>
-              </div>
-              <div class="card-body" id="quota-latency-body"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h3 class="card-title">LLM Provider Usage</h3>
-                  <div class="card-subtitle">Tokens and replies served across zero-cost providers</div>
-                </div>
+                <span class="pill pill-bot tabular" id="leads-total-pill">0 leads</span>
               </div>
               <div class="table-wrap">
-                <table class="data-table" id="provider-table">
+                <table class="data-table" id="leads-table">
                   <thead>
                     <tr>
-                      <th>Provider</th>
-                      <th>Replies</th>
-                      <th>Input Tokens</th>
-                      <th>Output Tokens</th>
-                      <th>Cost</th>
+                      <th>Student</th>
+                      <th>Course</th>
+                      <th>Score</th>
+                      <th>Stage</th>
+                      <th>Details</th>
+                      <th>Updated</th>
+                      <th style="text-align:right;">Chat</th>
                     </tr>
                   </thead>
                   <tbody></tbody>
                 </table>
               </div>
             </div>
-          </div>
 
-          <!-- Row 4: Unanswered Questions / Knowledge Gaps -->
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Knowledge Gaps &amp; Unanswered Questions</h3>
-                <div class="card-subtitle">Questions the AI escalated due to missing KB information — review or add directly to the Knowledge Base</div>
+            <div id="subtab-bookings" class="card hidden">
+              <div class="card-header">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <select class="select" id="bookings-status-filter">
+                    <option value="all">All Statuses</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="attended">Attended</option>
+                    <option value="no_show">No Show</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                  <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:600; color:var(--muted); cursor:pointer;">
+                    <input type="checkbox" id="bookings-upcoming-only" /> Upcoming only
+                  </label>
+                </div>
+                <span class="pill pill-bot tabular" id="bookings-total-pill">0 bookings</span>
               </div>
-              <button class="btn btn-soft-brand btn-sm" id="btn-analytics-add-kb" type="button">+ New KB Article</button>
+              <div class="table-wrap">
+                <table class="data-table" id="bookings-table">
+                  <thead>
+                    <tr>
+                      <th>Attendee</th>
+                      <th>Course</th>
+                      <th>Scheduled (PKT)</th>
+                      <th>Status</th>
+                      <th>Session Link</th>
+                      <th style="text-align:right;">Chat</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
             </div>
-            <div class="table-wrap">
-              <table class="data-table" id="unanswered-table">
-                <thead>
-                  <tr>
-                    <th>Student</th>
-                    <th>Reason</th>
-                    <th>Summary</th>
-                    <th>Time</th>
-                    <th style="text-align:right;">Actions</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- ================================================================
-           VIEW 3: LEADS, DEMO BOOKINGS & KNOWLEDGE BASE
-           ================================================================ -->
-      <section class="view-pane hidden" id="view-leads" aria-label="Leads and demos management">
-        <div class="view-scroll">
-          <div class="page-header">
-            <div>
-              <h1 class="page-title">Leads, Demos &amp; Knowledge Base</h1>
-              <p class="page-subtitle">Qualify captured leads, track demo attendance, and keep AI policies accurate</p>
-            </div>
-            <div class="page-controls">
-              <div class="segmented" id="crm-subtabs">
-                <button type="button" data-subtab="leads" class="active">Leads Pipeline</button>
-                <button type="button" data-subtab="bookings">Demo Bookings</button>
-                <button type="button" data-subtab="kb">Knowledge Base</button>
+            <div id="subtab-kb" class="card hidden">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Published Knowledge Base Articles</h3>
+                  <div class="card-subtitle">Indexed immediately for AI semantic &amp; lexical retrieval</div>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btn-crm-add-kb" type="button">+ Publish KB Article</button>
               </div>
-              <button class="btn btn-sm" id="btn-refresh-crm" type="button">Refresh</button>
-            </div>
-          </div>
-
-          <!-- Sub-tab A: Leads -->
-          <div id="subtab-leads" class="card">
-            <div class="card-header">
-              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; flex:1;">
-                <input class="input" id="leads-search" type="search" placeholder="Filter by student, phone, course, city..." style="min-width:220px;" />
-                <select class="select" id="leads-score-filter">
-                  <option value="all">All Scores</option>
-                  <option value="hot">Hot Leads</option>
-                  <option value="warm">Warm Leads</option>
-                  <option value="cold">Cold Leads</option>
-                </select>
-                <select class="select" id="leads-stage-filter">
-                  <option value="all">All Stages</option>
-                  <option value="new">New</option>
-                  <option value="qualified">Qualified</option>
-                  <option value="demo_booked">Demo Booked</option>
-                  <option value="attended">Attended</option>
-                  <option value="enrolled">Enrolled</option>
-                  <option value="lost">Lost</option>
-                </select>
+              <div class="table-wrap">
+                <table class="data-table" id="kb-table">
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Owner</th>
+                      <th>Version</th>
+                      <th>Status</th>
+                      <th>Excerpt</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
               </div>
-              <span class="pill pill-brand tabular" id="leads-total-pill">0 leads</span>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table" id="leads-table">
-                <thead>
-                  <tr>
-                    <th>Student</th>
-                    <th>Course</th>
-                    <th>Score</th>
-                    <th>Stage</th>
-                    <th>Details</th>
-                    <th>Updated</th>
-                    <th style="text-align:right;">Chat</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Sub-tab B: Bookings -->
-          <div id="subtab-bookings" class="card hidden">
-            <div class="card-header">
-              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                <select class="select" id="bookings-status-filter">
-                  <option value="all">All Statuses</option>
-                  <option value="confirmed">Confirmed</option>
-                  <option value="attended">Attended</option>
-                  <option value="no_show">No Show</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:600; color:var(--muted); cursor:pointer;">
-                  <input type="checkbox" id="bookings-upcoming-only" /> Upcoming only
-                </label>
-              </div>
-              <span class="pill pill-brand tabular" id="bookings-total-pill">0 bookings</span>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table" id="bookings-table">
-                <thead>
-                  <tr>
-                    <th>Attendee</th>
-                    <th>Course</th>
-                    <th>Scheduled (PKT)</th>
-                    <th>Status</th>
-                    <th>Session Link</th>
-                    <th style="text-align:right;">Chat</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Sub-tab C: Knowledge Base -->
-          <div id="subtab-kb" class="card hidden">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Published Knowledge Base Articles</h3>
-                <div class="card-subtitle">Indexed immediately for AI semantic + lexical retrieval</div>
-              </div>
-              <button class="btn btn-primary btn-sm" id="btn-crm-add-kb" type="button">+ Publish KB Article</button>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table" id="kb-table">
-                <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>Owner</th>
-                    <th>Version</th>
-                    <th>Status</th>
-                    <th>Excerpt</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
             </div>
           </div>
         </div>
@@ -636,24 +671,95 @@
            ================================================================ -->
       <section class="view-pane hidden" id="view-alerts" aria-label="Live alerts">
         <div class="view-scroll">
-          <div class="page-header">
-            <div>
-              <h1 class="page-title">Live Team Alerts</h1>
-              <p class="page-subtitle">Real-time feed of human handoffs, hot admissions leads, and incoming messages in assigned chats</p>
-            </div>
-            <div class="page-controls">
+          <div class="view-container">
+            <div class="greeting-row">
+              <div>
+                <h1 class="greeting-title">Live Team <span class="muted-name">Alerts</span></h1>
+                <p class="greeting-sub">Real-time feed of team referrals, hot leads, and incoming messages in assigned chats</p>
+              </div>
               <button class="btn btn-sm" id="btn-refresh-alerts" type="button">Refresh Alerts</button>
             </div>
+            <div class="alerts-list" id="alerts-list"></div>
           </div>
-          <div class="alerts-list" id="alerts-list"></div>
         </div>
       </section>
-    </div>
+
+      <!-- ================================================================
+           VIEW 5: INTEGRATE DEMO ON MAIN WEBSITE (icl-technologies.vercel.app)
+           ================================================================ -->
+      <section class="view-pane hidden" id="view-integrate" aria-label="Website chatbot integration guide">
+        <div class="view-scroll">
+          <div class="view-container">
+            <div class="greeting-row">
+              <div>
+                <h1 class="greeting-title">Integrate Live Demo <span class="muted-name">on ICL Website</span></h1>
+                <p class="greeting-sub">Connect <strong>icl-technologies.vercel.app</strong> to this live AI agent via REST/WebSocket API, inline iframe, or floating widget</p>
+              </div>
+              <a class="btn btn-primary btn-sm" href="/embed/chat" target="_blank" rel="noopener noreferrer">Preview Embeddable Chat &rarr;</a>
+            </div>
+
+            <div class="bento-two">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Option 1 — Inline Iframe (Fastest for Product Demo)</h3>
+                    <div class="card-subtitle">Drop directly into your "Try it yourself" card on /products/ai-admissions-agent</div>
+                  </div>
+                  <button class="btn btn-xs btn-soft-lime" id="btn-copy-iframe" type="button">Copy</button>
+                </div>
+                <div class="card-body">
+                  <pre class="code-block" id="snippet-iframe"></pre>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Option 2 — Floating Chat Widget (Site-Wide)</h3>
+                    <div class="card-subtitle">Adds the ICL-themed floating launcher to every page in Next.js layout.tsx</div>
+                  </div>
+                  <button class="btn btn-xs btn-soft-lime" id="btn-copy-script" type="button">Copy</button>
+                </div>
+                <div class="card-body">
+                  <pre class="code-block" id="snippet-script"></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Option 3 — Public REST &amp; WebSocket Endpoints (Custom Next.js UI)</h3>
+                  <div class="card-subtitle">Use these CORS-enabled endpoints directly from your existing React interactive demo component</div>
+                </div>
+                <button class="btn btn-xs btn-soft-lime" id="btn-copy-api" type="button">Copy Fetch Example</button>
+              </div>
+              <div class="card-body">
+                <div class="table-wrap" style="margin-bottom:14px;">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><span class="pill pill-bot">GET</span></td><td class="mono">/api/chat/config</td><td>Fetch live status, welcome greeting, quick replies &amp; ICL theme tokens</td></tr>
+                      <tr><td><span class="pill pill-lime">POST</span></td><td class="mono">/api/chat/session</td><td>Create a web visitor conversation &amp; receive <code>conversation_id</code></td></tr>
+                      <tr><td><span class="pill pill-lime">POST</span></td><td class="mono">/api/chat/message</td><td>Send <code>{ conversation_id, message }</code> and receive live AI reply</td></tr>
+                      <tr><td><span class="pill pill-human">POST</span></td><td class="mono">/api/chat/handoff</td><td>1-click "Talk to a person" escalation straight to this Team Queue</td></tr>
+                      <tr><td><span class="pill pill-bot">GET</span></td><td class="mono">/api/chat/history/{id}</td><td>Restore messages or poll for live human counsellor replies</td></tr>
+                      <tr><td><span class="pill pill-closed">WS</span></td><td class="mono">/ws/chat/{id}</td><td>Real-time WebSocket stream for instant AI &amp; human team replies</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <pre class="code-block" id="snippet-api"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <!-- ====================================================================
-       MODAL: ADD FAQ / ANSWER TO KNOWLEDGE BASE
-       ==================================================================== -->
+  <!-- MODAL: ADD FAQ TO KNOWLEDGE BASE -->
   <div class="modal-backdrop hidden" id="modal-kb" role="dialog" aria-modal="true" aria-labelledby="modal-kb-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -677,16 +783,14 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn" data-close-modal="modal-kb" type="button">Cancel</button>
-          <button class="btn btn-primary" id="btn-submit-kb" type="submit">Publish to Knowledge Base</button>
+          <button class="btn btn-sm" data-close-modal="modal-kb" type="button">Cancel</button>
+          <button class="btn btn-primary btn-sm" id="btn-submit-kb" type="submit">Publish to Knowledge Base</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ====================================================================
-       MODAL: RESOLVE & CLOSE CONVERSATION
-       ==================================================================== -->
+  <!-- MODAL: RESOLVE & CLOSE CONVERSATION -->
   <div class="modal-backdrop hidden" id="modal-resolve" role="dialog" aria-modal="true" aria-labelledby="modal-resolve-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -696,11 +800,11 @@
       <form id="form-resolve">
         <div class="modal-body">
           <p style="margin:0; font-size:0.86rem; color:var(--muted);">
-            Closing marks this thread complete. If the student messages again later, a fresh AI-assisted conversation will handle them.
+            Closing marks this thread complete. Future messages from the student will be handled by a fresh AI conversation.
           </p>
           <div class="form-field">
             <label class="form-label" for="resolve-note">Internal Resolution Note (optional)</label>
-            <textarea class="textarea" id="resolve-note" rows="3" maxlength="1000" placeholder="e.g., Confirmed 10% sibling discount and shared Meezan Bank voucher."></textarea>
+            <textarea class="textarea" id="resolve-note" rows="3" maxlength="1000" placeholder="e.g., Confirmed 10% sibling discount and shared payment voucher."></textarea>
           </div>
           <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:600; cursor:pointer;">
             <input type="checkbox" id="resolve-tickets-chk" checked />
@@ -708,14 +812,13 @@
           </label>
         </div>
         <div class="modal-footer">
-          <button class="btn" data-close-modal="modal-resolve" type="button">Cancel</button>
-          <button class="btn btn-primary" id="btn-confirm-resolve" type="submit">Resolve &amp; Close</button>
+          <button class="btn btn-sm" data-close-modal="modal-resolve" type="button">Cancel</button>
+          <button class="btn btn-primary btn-sm" id="btn-confirm-resolve" type="submit">Resolve &amp; Close</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
   <script src="/static/dashboard.js" defer></script>

@@ -375,6 +375,66 @@ async def get_analytics_summary(
         if k in buckets:
             buckets[k]["messages"] += 1
 
+    # 9. Activity by Time Heatmap (Mon-Sun x 6 PKT time bands)
+    heatmap_days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    heatmap_slots = ["9am", "12pm", "3pm", "6pm", "9pm", "Late"]
+    heatmap_matrix = [[0 for _ in range(7)] for _ in range(6)]
+    hm_stmt = select(Message.created_at).where(Message.is_private.is_(False))
+    if cutoff_utc is not None:
+        hm_stmt = hm_stmt.where(Message.created_at >= cutoff_utc)
+    hm_timestamps = (await db.execute(hm_stmt)).scalars().all()
+    for ts in hm_timestamps:
+        if ts is None:
+            continue
+        pkt_dt = ensure_utc(ts).astimezone(pkt_tz)
+        dow = pkt_dt.weekday()  # 0=Mon .. 6=Sun
+        hr = pkt_dt.hour
+        if 8 <= hr < 11:
+            slot_idx = 0
+        elif 11 <= hr < 14:
+            slot_idx = 1
+        elif 14 <= hr < 17:
+            slot_idx = 2
+        elif 17 <= hr < 20:
+            slot_idx = 3
+        elif 20 <= hr < 23:
+            slot_idx = 4
+        else:
+            slot_idx = 5
+        heatmap_matrix[slot_idx][dow] += 1
+    heatmap_max = max((max(row) for row in heatmap_matrix), default=0)
+
+    # 10. Recent Team Referrals / Handoffs (for Bento activity feed)
+    recent_handoffs_stmt = (
+        select(Conversation, Contact.full_name)
+        .join(Contact, Conversation.contact_id == Contact.id)
+        .where(
+            or_(
+                Conversation.status == "human",
+                Conversation.handoff_reason.is_not(None),
+            )
+        )
+        .order_by(Conversation.last_inbound_at.desc(), Conversation.created_at.desc())
+        .limit(8)
+    )
+    if cutoff_utc is not None:
+        recent_handoffs_stmt = recent_handoffs_stmt.where(Conversation.created_at >= cutoff_utc)
+    recent_handoff_rows = (await db.execute(recent_handoffs_stmt)).all()
+    recent_handoffs = [
+        {
+            "conversation_id": str(c.id),
+            "contact_name": cname or "Student",
+            "channel": c.channel,
+            "status": c.status,
+            "reason": c.handoff_reason or "staff_requested",
+            "summary": c.handoff_summary or "",
+            "created_at": (c.last_inbound_at or c.created_at).isoformat()
+            if (c.last_inbound_at or c.created_at)
+            else None,
+        }
+        for c, cname in recent_handoff_rows
+    ]
+
     ts_bookings = (
         await db.execute(
             select(Booking.created_at).where(
@@ -450,6 +510,13 @@ async def get_analytics_summary(
         },
         "channels": channel_map,
         "timeseries": list(buckets.values()),
+        "activity_heatmap": {
+            "days": heatmap_days,
+            "slots": heatmap_slots,
+            "matrix": heatmap_matrix,
+            "max": heatmap_max,
+        },
+        "recent_handoffs": recent_handoffs,
         "breakdowns": {
             "leads_by_source": {str(src): int(cnt) for src, cnt in lead_by_source_rows},
             "leads_by_course": {str(name): int(cnt) for name, cnt in lead_by_course_rows},

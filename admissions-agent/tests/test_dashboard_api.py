@@ -145,6 +145,15 @@ async def test_analytics_summary_trends_percentiles_and_queue_snapshot(
     assert data["breakdowns"]["leads_by_course"]["Python & AI Bootcamp"] == 1
     assert data["cost_tracking"]["total_cost_usd"] == 0.0
 
+    # Activity heatmap (6 PKT slots x 7 days) & recent handoffs feed
+    hm = data["activity_heatmap"]
+    assert len(hm["days"]) == 7
+    assert len(hm["slots"]) == 6
+    assert len(hm["matrix"]) == 6
+    assert hm["max"] >= 1
+    assert len(data["recent_handoffs"]) == 1
+    assert data["recent_handoffs"][0]["contact_name"] == "Ali Raza"
+
 
 @pytest.mark.asyncio
 async def test_team_queue_filters_search_needs_reply_and_detail_context(
@@ -373,3 +382,38 @@ def test_staff_websocket_rejects_unauthenticated_and_accepts_basic_auth():
         assert hello["role"] == "admin"
         ws.send_text("ping")
         assert ws.receive_json() == {"type": "pong"}
+
+
+@pytest.mark.asyncio
+async def test_public_demo_chat_config_embed_and_handoff_endpoint(
+    async_client: httpx.AsyncClient, seeded_data: dict
+):
+    # 1. Public config endpoint requires no auth and returns theme + endpoints
+    cfg_resp = await async_client.get("/api/chat/config")
+    assert cfg_resp.status_code == 200
+    cfg = cfg_resp.json()
+    assert cfg["online"] is True
+    assert cfg["theme"]["lime"] == "#b8e36a"
+    assert cfg["endpoints"]["handoff"] == "/api/chat/handoff"
+
+    # 2. Frameless embed page serves cleanly
+    embed_resp = await async_client.get("/embed/chat")
+    assert embed_resp.status_code == 200
+    assert "/api/chat/handoff" in embed_resp.text
+
+    # 3. Direct handoff works on a web session
+    sess = (await async_client.post("/api/chat/session", json={"source": "icl-demo"})).json()
+    conv_id = sess["conversation_id"]
+    ho = await async_client.post(
+        "/api/chat/handoff",
+        json={"conversation_id": conv_id, "reason": "demo_button", "summary": "Visitor clicked Talk to Team"},
+    )
+    assert ho.status_code == 200
+    ho_data = ho.json()
+    assert ho_data["status"] == "human"
+    assert ho_data["ticket_id"]
+
+    # 4. Direct handoff must reject WhatsApp conversation IDs (404)
+    wa_id = str(seeded_data["wa_conversation"].id)
+    bad = await async_client.post("/api/chat/handoff", json={"conversation_id": wa_id})
+    assert bad.status_code == 404

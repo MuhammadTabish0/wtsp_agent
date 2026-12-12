@@ -3,50 +3,220 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Institute Admissions &amp; Student Support — Zero-Cost AI Agent Demo</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <title>ICL Technologies — AI Student Support &amp; Admissions Agent Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --dark: #0e0f0c;
+      --dark-2: #1a1c17;
+      --lime: #b8e36a;
+      --lime-soft: #e3f3c4;
+      --bg: #eef0e8;
+      --white: #ffffff;
+      --gray: #55594f;
+      --border: #dcdfd3;
+      --font-head: "Bricolage Grotesque", system-ui, sans-serif;
+      --font-body: "DM Sans", system-ui, sans-serif;
+      --font-urdu: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--dark);
+      line-height: 1.55;
+    }
+    .nav {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-head);
+      font-weight: 800;
+      font-size: 1.08rem;
+      color: var(--dark);
+      text-decoration: none;
+    }
+    .mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--dark);
+      color: var(--lime);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+    }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--dark);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .nav-btn:hover { background: var(--lime-soft); }
+    .nav-btn-dark { background: var(--dark); color: var(--white); border-color: var(--dark); }
+    .nav-btn-dark:hover { background: var(--dark-2); color: var(--lime); }
+
+    .hero {
+      max-width: 1220px;
+      margin: 18px auto 48px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+    .hero-card {
+      background: var(--dark);
+      color: var(--white);
+      border-radius: 30px;
+      padding: 40px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(184, 227, 106, 0.16);
+      color: var(--lime);
+      border: 1px solid rgba(184, 227, 106, 0.32);
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      width: fit-content;
+      margin-bottom: 18px;
+    }
+    .hero-card h1 {
+      font-family: var(--font-head);
+      margin: 0 0 14px;
+      font-size: 2.3rem;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+    .hero-card p { margin: 0 0 18px; color: #c9ccc2; font-size: 0.98rem; }
+    .rtl {
+      direction: rtl;
+      text-align: right;
+      font-family: var(--font-urdu), var(--font-body);
+      line-height: 1.95;
+      color: var(--lime) !important;
+    }
+    .demo-frame {
+      width: 100%;
+      height: 540px;
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      background: var(--white);
+      box-shadow: 0 16px 40px rgba(14, 15, 12, 0.08);
+    }
+    .grid {
+      max-width: 1220px;
+      margin: 0 auto 56px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .info-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+    }
+    .info-num {
+      font-family: var(--font-head);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #4e7512;
+      background: var(--lime-soft);
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .info-card h3 { font-family: var(--font-head); margin: 0 0 8px; font-size: 1.08rem; }
+    .info-card p { margin: 0; color: var(--gray); font-size: 0.9rem; }
+    @media (max-width: 920px) {
+      .hero, .grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <nav class="demo-nav">
-    <div class="demo-brand">Institute Admissions AI · $0/Month Stack</div>
-    <div class="demo-links">
-      <a href="/staff">Staff Dashboard &amp; Analytics</a>
-      <a href="/admin">Admin Panel (SQLAdmin)</a>
-      <a href="/healthz">Health Check</a>
+  <nav class="nav">
+    <a class="brand" href="/">
+      <span class="mark">ICL</span>
+      <span>ICL Technologies</span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-btn nav-btn-dark" href="/dashboard">Analytics Dashboard</a>
+      <a class="nav-btn" href="/staff">Team Handoff Queue</a>
+      <a class="nav-btn" href="/admin">SQLAdmin</a>
+      <a class="nav-btn" href="/healthz">Health</a>
     </div>
   </nav>
 
-  <main class="demo-hero">
-    <section class="hero-card">
-      <div class="badge-zero">$0/Month Running Cost · English · اردو · Roman Urdu</div>
-      <h1>24/7 AI Student Support &amp; Admissions Assistant</h1>
-      <p>
-        Ask about courses, exact PKR fees, upcoming batches, eligibility, or book a free demo class
-        with an instant Jitsi Meet link. Enrolled students can verify via zero-cost OTP to check
-        class schedules and fee status.
-      </p>
-      <p class="rtl" style="margin-bottom:0;">
-        کورسز، فیس، ڈیمو کلاس بُکنگ یا طلبہ کی رہنمائی کے لیے نیچے دائیں طرف چیٹ بٹن پر کلک کریں۔
-      </p>
+  <main>
+    <section class="hero">
+      <div class="hero-card">
+        <div>
+          <div class="eyebrow">● Live Interactive Demo · $0/mo Stack</div>
+          <h1>AI Student Support &amp; Admissions Agent</h1>
+          <p>
+            Answers course questions, exact PKR fees, batch schedules, and books free live demo classes 24/7 on WhatsApp and your website. When a question needs a person, it hands the thread straight to your team dashboard with full context.
+          </p>
+          <p class="rtl">
+            کورسز، فیس، ڈیمو کلاس بُکنگ یا ٹیم سے رابطے کے لیے سامنے لائیو چیٹ میں سوال پوچھیں۔
+          </p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+          <a class="nav-btn" style="background:var(--lime); color:var(--dark); border-color:var(--lime);" href="/dashboard">Open Analytics &rarr;</a>
+          <a class="nav-btn" style="background:var(--dark-2); color:#fff; border-color:#2c2f27;" href="/staff#integrate">Website Embed Guide</a>
+        </div>
+      </div>
+
+      <iframe class="demo-frame" src="/embed/chat" title="ICL Technologies Live AI Support Demo"></iframe>
     </section>
 
-    <section class="demo-grid">
+    <section class="grid">
       <article class="info-card">
-        <h3>1. Courses &amp; Exact Fees</h3>
-        <p>Every fee, batch date, and available seat is queried live from the database—never guessed.</p>
+        <span class="info-num">01</span>
+        <h3>Verified Course Fees &amp; Batches</h3>
+        <p>Every PKR fee, start date, and remaining seat is queried live from your database — never invented.</p>
       </article>
       <article class="info-card">
-        <h3>2. Atomic Demo Class Booking</h3>
-        <p>Reserve, reschedule, or cancel demo class slots in Pakistan Standard Time (PKT) with zero overbooking.</p>
+        <span class="info-num">02</span>
+        <h3>Atomic Demo Class Booking</h3>
+        <p>Reserve, reschedule, or cancel demo slots in PKT with free Jitsi Meet links and zero overbooking.</p>
       </article>
       <article class="info-card">
-        <h3>3. Seamless Human Handoff</h3>
-        <p>Ask for a human counsellor anytime. Staff take over in the built-in Staff Inbox while the AI stays silent.</p>
+        <span class="info-num">03</span>
+        <h3>Live Team Escalation</h3>
+        <p>Click "Talk to Team" in the demo and watch the referral appear instantly in the Team Queue at /staff.</p>
       </article>
     </section>
   </main>
 
-  <!-- Single-script embeddable website chat widget -->
   <script src="/static/widget.js" defer></script>
 </body>
 </html>
