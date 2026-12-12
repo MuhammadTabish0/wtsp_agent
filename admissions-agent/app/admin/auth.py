@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import hmac
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, WebSocket
 
 from app.config import get_settings
 
@@ -84,3 +84,25 @@ def authenticate_staff(request: Request, require_write: bool = False) -> dict[st
 def require_staff(request: Request) -> dict[str, str]:
     """FastAPI dependency: any authenticated staff role (read-only access)."""
     return authenticate_staff(request, require_write=False)
+
+
+def authenticate_staff_websocket(websocket: WebSocket) -> dict[str, str] | None:
+    """Authenticate a staff WebSocket via session cookie or HTTP Basic header."""
+    session = websocket.scope.get("session")
+    if isinstance(session, dict) and session.get("staff_user"):
+        user = str(session["staff_user"])
+        role = str(session.get("staff_role", "viewer"))
+        if user in staff_users():
+            return {"username": user, "role": role}
+
+    auth_header = websocket.headers.get("authorization", "")
+    if auth_header.lower().startswith("basic "):
+        try:
+            decoded = base64.b64decode(auth_header[6:].strip()).decode("utf-8")
+            username, password = decoded.split(":", 1)
+        except Exception:
+            return None
+        role = check_credentials(username, password)
+        if role is not None:
+            return {"username": username, "role": role}
+    return None

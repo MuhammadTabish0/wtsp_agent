@@ -3,346 +3,721 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Staff Handoff Inbox &amp; Analytics — Admissions Agent</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <title>Admissions Operations Dashboard — Team Queue &amp; Analytics</title>
+  <link rel="stylesheet" href="/static/dashboard.css" />
 </head>
 <body>
-  <header class="staff-header">
-    <h1>
-      Staff Handoff Inbox
-      <span class="pill pill-zero">$0.00/mo Zero-Cost Stack</span>
-    </h1>
-    <div class="staff-tabs">
-      <button class="btn btn-active" id="tab-inbox-btn" type="button">Inbox</button>
-      <button class="btn" id="tab-analytics-btn" type="button">Analytics</button>
-      <a class="btn" href="/admin">SQLAdmin</a>
-      <a class="btn" href="/">Demo Site</a>
-    </div>
-  </header>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
-  <main class="staff-container">
-    <!-- TAB 1: STAFF INBOX -->
-    <section id="view-inbox">
-      <div class="inbox-layout">
-        <aside class="panel">
-          <div class="panel-header">
-            <strong>Conversations</strong>
-            <div style="display:flex; gap:6px;">
-              <select id="status-filter" class="btn">
-                <option value="all">All Statuses</option>
-                <option value="human">Human Handoff</option>
-                <option value="bot">AI Active</option>
-                <option value="closed">Closed</option>
-              </select>
-              <button class="btn" id="refresh-btn" type="button">Refresh</button>
+    <!-- Navigation Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name" id="brand-institute">Admissions Ops</div>
+          <div class="brand-sub">
+            <span class="cost-chip">$0.00/mo</span>
+            <span id="brand-assistant">AI + Team</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Workspace</div>
+        <button class="nav-item active" data-view="queue" id="nav-queue" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Team Queue</span>
+          <span class="nav-badge nav-badge-urgent hidden" id="badge-waiting">0</span>
+        </button>
+
+        <button class="nav-item" data-view="analytics" id="nav-analytics" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>Analytics</span>
+        </button>
+
+        <button class="nav-item" data-view="leads" id="nav-leads" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Leads &amp; Demos</span>
+          <span class="nav-badge nav-badge-amber hidden" id="badge-hot-leads">0</span>
+        </button>
+
+        <button class="nav-item" data-view="alerts" id="nav-alerts" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Live Alerts</span>
+          <span class="nav-badge nav-badge-neutral hidden" id="badge-alerts">0</span>
+        </button>
+
+        <div class="nav-section-label">Knowledge &amp; Tools</div>
+        <button class="nav-item" id="nav-add-kb" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="9" y1="10" x2="15" y2="10"/></svg>
+          <span>Add FAQ to AI KB</span>
+        </button>
+
+        <a class="nav-item" href="/admin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <span>SQLAdmin DB</span>
+        </a>
+
+        <a class="nav-item" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span>Website Chat Demo</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="connection-row">
+          <span class="live-indicator" id="live-status" title="Real-time dashboard synchronization">
+            <span class="live-dot polling" id="live-dot"></span>
+            <span id="live-label">Connecting...</span>
+          </span>
+          <button class="btn btn-icon-sm btn-ghost" id="btn-theme" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
+            <svg id="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+        </div>
+
+        <div class="staff-card">
+          <div class="avatar avatar-sm" id="staff-avatar">ST</div>
+          <div class="staff-info">
+            <div class="staff-name" id="staff-username">Staff</div>
+            <div class="staff-role" id="staff-role">Loading...</div>
+          </div>
+          <button class="btn btn-icon-sm btn-ghost" id="btn-logout" type="button" title="Sign out" aria-label="Sign out">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="main-area">
+      <!-- Mobile Header -->
+      <header class="mobile-topbar">
+        <button class="btn btn-icon" id="btn-mobile-menu" type="button" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <strong id="mobile-view-title">Team Queue</strong>
+        <button class="btn btn-sm" id="btn-mobile-refresh" type="button">Refresh</button>
+      </header>
+
+      <!-- ================================================================
+           VIEW 1: TEAM QUEUE (REFERRED USERS & CONVERSATIONS)
+           ================================================================ -->
+      <section class="view-pane" id="view-queue" aria-label="Team handoff queue">
+        <div class="inbox-workspace" id="inbox-workspace">
+          <!-- Left Queue List -->
+          <div class="queue-pane">
+            <div class="queue-header">
+              <div class="queue-title-row">
+                <h2>Team Queue</h2>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button class="chip chip-urgent" id="toggle-needs-reply" type="button" title="Show only referred conversations waiting for a team reply">
+                    Needs Reply (<span id="cnt-needs-reply">0</span>)
+                  </button>
+                  <button class="btn btn-icon-sm btn-ghost" id="btn-refresh-queue" type="button" title="Refresh conversations" aria-label="Refresh">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="queue-search" type="search" placeholder="Search student, phone, course, reason..." autocomplete="off" />
+                <button class="search-clear hidden" id="queue-search-clear" type="button" aria-label="Clear search">&times;</button>
+              </div>
+
+              <div class="filter-tabs" role="tablist" aria-label="Conversation status filter">
+                <button class="filter-tab active" data-status="all" type="button">
+                  All <span class="tab-cnt" id="cnt-all">0</span>
+                </button>
+                <button class="filter-tab" data-status="human" type="button">
+                  Team <span class="tab-cnt" id="cnt-human">0</span>
+                </button>
+                <button class="filter-tab" data-status="bot" type="button">
+                  AI <span class="tab-cnt" id="cnt-bot">0</span>
+                </button>
+                <button class="filter-tab" data-status="closed" type="button">
+                  Done <span class="tab-cnt" id="cnt-closed">0</span>
+                </button>
+              </div>
+
+              <div class="channel-filter-row">
+                <div class="chip-group" role="group" aria-label="Channel filter">
+                  <button class="chip active" data-channel="all" type="button">All Channels</button>
+                  <button class="chip" data-channel="whatsapp" type="button">WhatsApp</button>
+                  <button class="chip" data-channel="web" type="button">Website</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="queue-list" id="queue-list">
+              <div style="padding:24px; text-align:center; color:var(--muted);">Loading conversations...</div>
             </div>
           </div>
-          <div class="conv-list" id="conv-list">
-            <div style="padding:18px; color:var(--muted);">Loading conversations...</div>
-          </div>
-        </aside>
 
-        <section class="panel" id="detail-panel">
-          <div class="panel-header">
+          <!-- Center Conversation Thread -->
+          <div class="thread-pane" id="thread-pane">
+            <!-- Empty state -->
+            <div class="thread-empty" id="thread-empty">
+              <div class="thread-empty-icon">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <h3>Select a student conversation</h3>
+              <p id="thread-empty-desc">
+                Choose a referred student from the queue on the left to review the AI handoff summary, inspect their lead details, and reply directly on WhatsApp or Website chat.
+              </p>
+              <button class="btn btn-primary hidden" id="btn-open-next-waiting" type="button">
+                Answer Next Referred Student
+              </button>
+            </div>
+
+            <!-- Active Conversation Container -->
+            <div id="thread-active" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+              <div class="thread-header">
+                <div class="thread-header-left">
+                  <button class="btn btn-icon-sm btn-ghost hidden" id="btn-mobile-back" type="button" aria-label="Back to queue">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                  <div class="avatar" id="detail-avatar">ST</div>
+                  <div class="thread-title-group">
+                    <div class="thread-title-row">
+                      <h3 class="thread-title" id="detail-name">Student</h3>
+                      <span class="pill pill-closed" id="detail-status-pill">bot</span>
+                      <span class="pill pill-whatsapp" id="detail-channel-pill">WhatsApp</span>
+                    </div>
+                    <div class="thread-sub" id="detail-subtitle"></div>
+                  </div>
+                </div>
+
+                <div class="thread-actions" id="detail-actions">
+                  <button class="btn btn-amber btn-sm hidden" id="btn-takeover" type="button">
+                    Take Over (Pause AI)
+                  </button>
+                  <button class="btn btn-soft-brand btn-sm hidden" id="btn-return-bot" type="button">
+                    Return to AI
+                  </button>
+                  <button class="btn btn-sm hidden" id="btn-resolve-open" type="button">
+                    Resolve &amp; Close
+                  </button>
+                  <span class="pill pill-closed hidden" id="viewer-readonly-pill">Read-only (Viewer)</span>
+                  <button class="btn btn-icon-sm" id="btn-toggle-inspector" type="button" title="Toggle student details panel" aria-label="Toggle student details">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- AI Referral Summary Card -->
+              <div class="referral-card hidden" id="referral-card">
+                <div class="referral-main">
+                  <div class="referral-head">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <span>Referred to Team</span>
+                    <span class="pill pill-human" id="referral-reason-pill"></span>
+                  </div>
+                  <div class="referral-summary" id="referral-summary-text"></div>
+                </div>
+                <div class="referral-actions">
+                  <button class="btn btn-xs" id="btn-referral-add-kb" type="button" title="Save official answer into AI Knowledge Base">
+                    + Add Answer to KB
+                  </button>
+                </div>
+              </div>
+
+              <!-- Message Timeline -->
+              <div class="messages-scroll" id="messages-scroll"></div>
+
+              <!-- Smart Reply Composer -->
+              <div class="composer-wrap" id="composer-wrap">
+                <form class="composer-box" id="reply-form">
+                  <div class="composer-top">
+                    <div class="mode-tabs">
+                      <button type="button" class="mode-tab active-reply" id="mode-reply-btn">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+                        Reply to Student
+                      </button>
+                      <button type="button" class="mode-tab" id="mode-private-btn">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        Private Team Note
+                      </button>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <span class="pill pill-brand" id="composer-channel-dest">Via WhatsApp</span>
+                      <div class="templates-anchor">
+                        <button type="button" class="btn btn-xs" id="btn-templates">
+                          Quick Replies
+                        </button>
+                        <div class="templates-popover hidden" id="templates-popover">
+                          <div class="templates-popover-head">Canned Counsellor Replies (EN / Roman Urdu)</div>
+                          <div id="templates-list"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <textarea
+                    id="reply-textarea"
+                    class="composer-textarea"
+                    rows="2"
+                    maxlength="4000"
+                    placeholder="Write a helpful reply to the student (English, Urdu, or Roman Urdu)..."
+                  ></textarea>
+
+                  <div class="composer-bottom">
+                    <div class="composer-hints">
+                      <span><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to send</span>
+                      <span id="composer-char-count" class="tabular">0 / 4000</span>
+                      <span id="composer-optout-warn" class="pill pill-waiting hidden">Student opted out of reminders</span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-send-reply">
+                      Send Reply
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Student 360 Context Inspector -->
+          <aside class="inspector-pane" id="inspector-pane" aria-label="Student context details">
+            <div style="padding:24px 16px; color:var(--muted); font-size:0.83rem; text-align:center;" id="inspector-empty">
+              Select a conversation to view contact profile, tickets, leads, and demo bookings.
+            </div>
+            <div id="inspector-content" class="hidden">
+              <div class="inspector-section">
+                <div class="inspector-section-title">
+                  <span>Student Profile</span>
+                  <button class="btn btn-icon-sm btn-ghost" id="btn-close-inspector" type="button" aria-label="Close details">&times;</button>
+                </div>
+                <div class="profile-grid" id="inspector-profile"></div>
+              </div>
+
+              <div class="inspector-section">
+                <div class="inspector-section-title">
+                  <span>Tickets &amp; Escalations</span>
+                  <span class="tabular" id="inspector-tickets-count">0</span>
+                </div>
+                <div id="inspector-tickets"></div>
+              </div>
+
+              <div class="inspector-section">
+                <div class="inspector-section-title">
+                  <span>Admissions Leads</span>
+                  <span class="tabular" id="inspector-leads-count">0</span>
+                </div>
+                <div id="inspector-leads"></div>
+              </div>
+
+              <div class="inspector-section">
+                <div class="inspector-section-title">
+                  <span>Demo Class Bookings</span>
+                  <span class="tabular" id="inspector-bookings-count">0</span>
+                </div>
+                <div id="inspector-bookings"></div>
+              </div>
+
+              <div class="inspector-section hidden" id="inspector-enrolments-section">
+                <div class="inspector-section-title">
+                  <span>Active Enrolments</span>
+                </div>
+                <div id="inspector-enrolments"></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2: ANALYTICS DASHBOARD
+           ================================================================ -->
+      <section class="view-pane hidden" id="view-analytics" aria-label="Analytics dashboard">
+        <div class="view-scroll">
+          <div class="page-header">
             <div>
-              <strong id="detail-title">Select a conversation</strong>
-              <span id="detail-status-pill" class="pill pill-closed hidden"></span>
-              <div id="detail-subtitle" style="font-size:0.82rem; color:var(--muted);"></div>
+              <h1 class="page-title">Analytics &amp; Performance</h1>
+              <p class="page-subtitle" id="analytics-subtitle">
+                Admissions funnel, AI self-serve accuracy, team handoffs, and $0.00 cost tracking
+              </p>
             </div>
-            <div id="detail-actions" class="hidden" style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-warn" id="btn-takeover" type="button">Take Over (Pause AI)</button>
-              <button class="btn btn-primary" id="btn-return-bot" type="button">Return to AI</button>
-              <button class="btn btn-danger" id="btn-close" type="button">Resolve &amp; Close</button>
+            <div class="page-controls">
+              <div class="segmented" id="range-selector" role="group" aria-label="Date range">
+                <button type="button" data-days="7">7D</button>
+                <button type="button" data-days="14">14D</button>
+                <button type="button" data-days="30">30D</button>
+                <button type="button" data-days="90">90D</button>
+                <button type="button" data-days="0" class="active">All Time</button>
+              </div>
+              <button class="btn btn-sm" id="btn-refresh-analytics" type="button">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Refresh
+              </button>
             </div>
           </div>
 
-          <div id="handoff-banner" class="handoff-banner hidden"></div>
-
-          <div class="thread-messages" id="thread-messages">
-            <div style="color:var(--muted); margin:auto;">Choose a student conversation from the left list.</div>
+          <!-- Live Pending Handoffs Banner -->
+          <div class="action-banner hidden" id="analytics-waiting-banner">
+            <div class="action-banner-left">
+              <div class="action-banner-icon">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div>
+                <div class="action-banner-title" id="banner-waiting-title">Students are waiting for a team reply</div>
+                <div class="action-banner-sub" id="banner-waiting-sub">Jump directly to the referred queue to reply.</div>
+              </div>
+            </div>
+            <button class="btn btn-amber btn-sm" id="btn-banner-open-queue" type="button">
+              Open Referred Queue &rarr;
+            </button>
           </div>
 
-          <form class="reply-bar hidden" id="reply-form">
-            <input type="text" id="reply-input" placeholder="Type counsellor reply to student..." autocomplete="off" />
-            <label style="font-size:0.82rem; display:flex; align-items:center; gap:4px; white-space:nowrap;">
-              <input type="checkbox" id="private-note-chk" /> Private note
-            </label>
-            <button class="btn btn-primary" type="submit">Send Reply</button>
-          </form>
-        </section>
+          <!-- 6-Card KPI Strip -->
+          <div class="kpi-grid" id="kpi-grid"></div>
+
+          <!-- Row 1: Daily Trend Chart + Conversion Funnel -->
+          <div class="grid-main-charts">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Daily Activity Trend (PKT)</h3>
+                  <div class="card-subtitle" id="trend-subtitle">Daily conversations, handoffs, and leads</div>
+                </div>
+                <div class="segmented" id="trend-metric-toggle">
+                  <button type="button" data-mode="conversations" class="active">Chats &amp; Handoffs</button>
+                  <button type="button" data-mode="leads">Leads &amp; Demos</button>
+                  <button type="button" data-mode="messages">Messages</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-container" id="trend-chart-wrap"></div>
+                <div class="chart-legend" id="trend-chart-legend"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Admissions Conversion Funnel</h3>
+                  <div class="card-subtitle">Stage-to-stage progression from first chat to enrolment</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="funnel-list" id="funnel-bars"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Channel Mix, Handoff Reasons, Course Demand -->
+          <div class="grid-three">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Channel &amp; Queue Mix</h3>
+                  <div class="card-subtitle">WhatsApp vs Website traffic split</div>
+                </div>
+              </div>
+              <div class="card-body" id="channel-donut-body"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Why Users Are Referred</h3>
+                  <div class="card-subtitle">Top AI-to-human escalation triggers</div>
+                </div>
+              </div>
+              <div class="card-body" id="handoff-reasons-body"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Course Demand &amp; Lead Quality</h3>
+                  <div class="card-subtitle">Captured leads by course and intent score</div>
+                </div>
+              </div>
+              <div class="card-body" id="course-demand-body"></div>
+            </div>
+          </div>
+
+          <!-- Row 3: Zero-Cost Quota + Latency + LLM Providers -->
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Free-Tier Quota &amp; AI Speed</h3>
+                  <div class="card-subtitle">Daily free API allowance and response latency percentiles</div>
+                </div>
+                <span class="pill pill-bot">$0.00 / Month</span>
+              </div>
+              <div class="card-body" id="quota-latency-body"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">LLM Provider Usage</h3>
+                  <div class="card-subtitle">Tokens and replies served across zero-cost providers</div>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="provider-table">
+                  <thead>
+                    <tr>
+                      <th>Provider</th>
+                      <th>Replies</th>
+                      <th>Input Tokens</th>
+                      <th>Output Tokens</th>
+                      <th>Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 4: Unanswered Questions / Knowledge Gaps -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Knowledge Gaps &amp; Unanswered Questions</h3>
+                <div class="card-subtitle">Questions the AI escalated due to missing KB information — review or add directly to the Knowledge Base</div>
+              </div>
+              <button class="btn btn-soft-brand btn-sm" id="btn-analytics-add-kb" type="button">+ New KB Article</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="unanswered-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Reason</th>
+                    <th>Summary</th>
+                    <th>Time</th>
+                    <th style="text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: LEADS, DEMO BOOKINGS & KNOWLEDGE BASE
+           ================================================================ -->
+      <section class="view-pane hidden" id="view-leads" aria-label="Leads and demos management">
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Leads, Demos &amp; Knowledge Base</h1>
+              <p class="page-subtitle">Qualify captured leads, track demo attendance, and keep AI policies accurate</p>
+            </div>
+            <div class="page-controls">
+              <div class="segmented" id="crm-subtabs">
+                <button type="button" data-subtab="leads" class="active">Leads Pipeline</button>
+                <button type="button" data-subtab="bookings">Demo Bookings</button>
+                <button type="button" data-subtab="kb">Knowledge Base</button>
+              </div>
+              <button class="btn btn-sm" id="btn-refresh-crm" type="button">Refresh</button>
+            </div>
+          </div>
+
+          <!-- Sub-tab A: Leads -->
+          <div id="subtab-leads" class="card">
+            <div class="card-header">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; flex:1;">
+                <input class="input" id="leads-search" type="search" placeholder="Filter by student, phone, course, city..." style="min-width:220px;" />
+                <select class="select" id="leads-score-filter">
+                  <option value="all">All Scores</option>
+                  <option value="hot">Hot Leads</option>
+                  <option value="warm">Warm Leads</option>
+                  <option value="cold">Cold Leads</option>
+                </select>
+                <select class="select" id="leads-stage-filter">
+                  <option value="all">All Stages</option>
+                  <option value="new">New</option>
+                  <option value="qualified">Qualified</option>
+                  <option value="demo_booked">Demo Booked</option>
+                  <option value="attended">Attended</option>
+                  <option value="enrolled">Enrolled</option>
+                  <option value="lost">Lost</option>
+                </select>
+              </div>
+              <span class="pill pill-brand tabular" id="leads-total-pill">0 leads</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="leads-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Score</th>
+                    <th>Stage</th>
+                    <th>Details</th>
+                    <th>Updated</th>
+                    <th style="text-align:right;">Chat</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sub-tab B: Bookings -->
+          <div id="subtab-bookings" class="card hidden">
+            <div class="card-header">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <select class="select" id="bookings-status-filter">
+                  <option value="all">All Statuses</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="attended">Attended</option>
+                  <option value="no_show">No Show</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:600; color:var(--muted); cursor:pointer;">
+                  <input type="checkbox" id="bookings-upcoming-only" /> Upcoming only
+                </label>
+              </div>
+              <span class="pill pill-brand tabular" id="bookings-total-pill">0 bookings</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="bookings-table">
+                <thead>
+                  <tr>
+                    <th>Attendee</th>
+                    <th>Course</th>
+                    <th>Scheduled (PKT)</th>
+                    <th>Status</th>
+                    <th>Session Link</th>
+                    <th style="text-align:right;">Chat</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sub-tab C: Knowledge Base -->
+          <div id="subtab-kb" class="card hidden">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Published Knowledge Base Articles</h3>
+                <div class="card-subtitle">Indexed immediately for AI semantic + lexical retrieval</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-crm-add-kb" type="button">+ Publish KB Article</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="kb-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Owner</th>
+                    <th>Version</th>
+                    <th>Status</th>
+                    <th>Excerpt</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 4: LIVE ALERTS FEED
+           ================================================================ -->
+      <section class="view-pane hidden" id="view-alerts" aria-label="Live alerts">
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Live Team Alerts</h1>
+              <p class="page-subtitle">Real-time feed of human handoffs, hot admissions leads, and incoming messages in assigned chats</p>
+            </div>
+            <div class="page-controls">
+              <button class="btn btn-sm" id="btn-refresh-alerts" type="button">Refresh Alerts</button>
+            </div>
+          </div>
+          <div class="alerts-list" id="alerts-list"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: ADD FAQ / ANSWER TO KNOWLEDGE BASE
+       ==================================================================== -->
+  <div class="modal-backdrop hidden" id="modal-kb" role="dialog" aria-modal="true" aria-labelledby="modal-kb-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-kb-title">Publish Answer to AI Knowledge Base</h3>
+        <button class="btn btn-icon-sm btn-ghost" data-close-modal="modal-kb" type="button" aria-label="Close">&times;</button>
       </div>
-    </section>
+      <form id="form-kb">
+        <div class="modal-body">
+          <div class="form-field">
+            <label class="form-label" for="kb-title">Article Title</label>
+            <input class="input" id="kb-title" type="text" required minlength="3" maxlength="200" placeholder="e.g., Scholarship &amp; Sibling Discount Policy" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="kb-owner">Content Owner</label>
+            <input class="input" id="kb-owner" type="text" maxlength="120" placeholder="e.g., Admissions Office" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="kb-body">Official Answer / Policy (English &amp;/or Roman Urdu)</label>
+            <textarea class="textarea" id="kb-body" rows="6" required minlength="10" maxlength="8000" placeholder="Write clear, factual guidance so the AI assistant can answer this accurately next time..."></textarea>
+            <span class="form-hint">Chunks and multilingual embeddings are indexed automatically upon saving.</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close-modal="modal-kb" type="button">Cancel</button>
+          <button class="btn btn-primary" id="btn-submit-kb" type="submit">Publish to Knowledge Base</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    <!-- TAB 2: ANALYTICS DASHBOARD -->
-    <section id="view-analytics" class="hidden">
-      <div class="kpi-grid" id="kpi-grid"></div>
-      <div class="analytics-two-col">
-        <div class="panel">
-          <div class="panel-header"><strong>Conversion Funnel</strong></div>
-          <div style="padding:14px;">
-            <table class="data-table" id="funnel-table">
-              <thead><tr><th>Stage</th><th>Count</th><th>Conversion</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panel-header"><strong>Zero-Cost LLM Usage ($0.00)</strong></div>
-          <div style="padding:14px;">
-            <table class="data-table" id="provider-table">
-              <thead><tr><th>Provider</th><th>Replies</th><th>Input Tokens</th><th>Output Tokens</th><th>Cost</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
+  <!-- ====================================================================
+       MODAL: RESOLVE & CLOSE CONVERSATION
+       ==================================================================== -->
+  <div class="modal-backdrop hidden" id="modal-resolve" role="dialog" aria-modal="true" aria-labelledby="modal-resolve-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-resolve-title">Resolve &amp; Close Conversation</h3>
+        <button class="btn btn-icon-sm btn-ghost" data-close-modal="modal-resolve" type="button" aria-label="Close">&times;</button>
       </div>
-      <div class="panel" style="margin-top:18px;">
-        <div class="panel-header"><strong>Unanswered Questions (Add to Knowledge Base)</strong></div>
-        <div style="padding:14px;">
-          <table class="data-table" id="unanswered-table">
-            <thead><tr><th>Conversation</th><th>Reason</th><th>Summary</th><th>Time</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    const URDU_RE = /[\u0600-\u06FF]/;
-    let selectedConvId = null;
-
-    const tabInboxBtn = document.getElementById("tab-inbox-btn");
-    const tabAnalyticsBtn = document.getElementById("tab-analytics-btn");
-    const viewInbox = document.getElementById("view-inbox");
-    const viewAnalytics = document.getElementById("view-analytics");
-    const statusFilter = document.getElementById("status-filter");
-    const convListEl = document.getElementById("conv-list");
-
-    function statusPillClass(status) {
-      if (status === "human") return "pill pill-human";
-      if (status === "bot") return "pill pill-bot";
-      return "pill pill-closed";
-    }
-
-    function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
-    tabInboxBtn.addEventListener("click", () => {
-      tabInboxBtn.classList.add("btn-active");
-      tabAnalyticsBtn.classList.remove("btn-active");
-      viewInbox.classList.remove("hidden");
-      viewAnalytics.classList.add("hidden");
-      loadConversations();
-    });
-
-    tabAnalyticsBtn.addEventListener("click", () => {
-      tabAnalyticsBtn.classList.add("btn-active");
-      tabInboxBtn.classList.remove("btn-active");
-      viewAnalytics.classList.remove("hidden");
-      viewInbox.classList.add("hidden");
-      loadAnalytics();
-    });
-
-    statusFilter.addEventListener("change", loadConversations);
-    document.getElementById("refresh-btn").addEventListener("click", loadConversations);
-
-    async function loadConversations() {
-      const status = statusFilter.value;
-      const res = await fetch(`/api/staff/conversations?status=${encodeURIComponent(status)}`);
-      if (!res.ok) {
-        convListEl.innerHTML = `<div style="padding:16px;color:var(--danger);">Failed to load conversations (${res.status}).</div>`;
-        return;
-      }
-      const data = await res.json();
-      const items = data.conversations || [];
-      if (!items.length) {
-        convListEl.innerHTML = `<div style="padding:18px;color:var(--muted);">No conversations found.</div>`;
-        return;
-      }
-      convListEl.innerHTML = items.map((c) => `
-        <div class="conv-item ${c.id === selectedConvId ? "selected" : ""}" data-id="${escapeHtml(c.id)}">
-          <div class="conv-meta">
-            <strong>${escapeHtml(c.contact_name)}</strong>
-            <span class="${statusPillClass(c.status)}">${escapeHtml(c.status)}</span>
+      <form id="form-resolve">
+        <div class="modal-body">
+          <p style="margin:0; font-size:0.86rem; color:var(--muted);">
+            Closing marks this thread complete. If the student messages again later, a fresh AI-assisted conversation will handle them.
+          </p>
+          <div class="form-field">
+            <label class="form-label" for="resolve-note">Internal Resolution Note (optional)</label>
+            <textarea class="textarea" id="resolve-note" rows="3" maxlength="1000" placeholder="e.g., Confirmed 10% sibling discount and shared Meezan Bank voucher."></textarea>
           </div>
-          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">
-            ${escapeHtml(c.channel.toUpperCase())} ${c.phone_e164 ? "· " + escapeHtml(c.phone_e164) : ""} ${c.opted_out ? "· OPTED OUT" : ""}
-          </div>
-          <div class="conv-preview">${escapeHtml(c.handoff_reason ? "[Handoff] " + c.handoff_reason : c.last_message)}</div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:600; cursor:pointer;">
+            <input type="checkbox" id="resolve-tickets-chk" checked />
+            Also mark open handoff/support tickets on this thread as Resolved
+          </label>
         </div>
-      `).join("");
-
-      convListEl.querySelectorAll(".conv-item").forEach((el) => {
-        el.addEventListener("click", () => openConversation(el.getAttribute("data-id")));
-      });
-    }
-
-    async function openConversation(convId) {
-      selectedConvId = convId;
-      document.querySelectorAll(".conv-item").forEach((el) => {
-        el.classList.toggle("selected", el.getAttribute("data-id") === convId);
-      });
-      const res = await fetch(`/api/staff/conversations/${encodeURIComponent(convId)}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      const conv = data.conversation;
-      const contact = data.contact;
-
-      document.getElementById("detail-title").textContent = contact.full_name || "Student";
-      const pill = document.getElementById("detail-status-pill");
-      pill.textContent = conv.status;
-      pill.className = statusPillClass(conv.status);
-      document.getElementById("detail-subtitle").textContent =
-        `${conv.channel.toUpperCase()} · ${contact.phone_e164 || "No phone"} ${contact.phone_verified ? "(Verified)" : "(Unverified)"}`;
-
-      document.getElementById("detail-actions").classList.remove("hidden");
-      document.getElementById("reply-form").classList.remove("hidden");
-
-      const banner = document.getElementById("handoff-banner");
-      if (conv.handoff_summary || conv.handoff_reason) {
-        banner.classList.remove("hidden");
-        banner.innerHTML = `<strong>AI Handoff Summary (${escapeHtml(conv.handoff_reason || "staff requested")}):</strong> ${escapeHtml(conv.handoff_summary || "No summary provided.")}`;
-      } else {
-        banner.classList.add("hidden");
-      }
-
-      const thread = document.getElementById("thread-messages");
-      thread.innerHTML = (data.messages || []).map((m) => {
-        const cls = m.is_private ? "msg-private" : `msg-${m.sender}`;
-        const rtl = URDU_RE.test(m.body || "") ? " rtl" : "";
-        const label = m.is_private ? `PRIVATE NOTE (${m.sender})` : m.sender.toUpperCase();
-        return `
-          <div class="msg-bubble ${cls}${rtl}">
-            <div class="msg-label">${escapeHtml(label)}</div>
-            <div>${escapeHtml(m.body)}</div>
-          </div>
-        `;
-      }).join("");
-      thread.scrollTop = thread.scrollHeight;
-    }
-
-    document.getElementById("btn-takeover").addEventListener("click", async () => {
-      if (!selectedConvId) return;
-      await fetch(`/api/staff/conversations/${selectedConvId}/takeover`, { method: "POST" });
-      await openConversation(selectedConvId);
-      await loadConversations();
-    });
-
-    document.getElementById("btn-return-bot").addEventListener("click", async () => {
-      if (!selectedConvId) return;
-      await fetch(`/api/staff/conversations/${selectedConvId}/resolve`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ return_to_bot: true }),
-      });
-      await openConversation(selectedConvId);
-      await loadConversations();
-    });
-
-    document.getElementById("btn-close").addEventListener("click", async () => {
-      if (!selectedConvId) return;
-      await fetch(`/api/staff/conversations/${selectedConvId}/resolve`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ return_to_bot: false }),
-      });
-      await openConversation(selectedConvId);
-      await loadConversations();
-    });
-
-    document.getElementById("reply-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!selectedConvId) return;
-      const input = document.getElementById("reply-input");
-      const isPrivate = document.getElementById("private-note-chk").checked;
-      const text = input.value.trim();
-      if (!text) return;
-      await fetch(`/api/staff/conversations/${selectedConvId}/reply`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, is_private: isPrivate }),
-      });
-      input.value = "";
-      document.getElementById("private-note-chk").checked = false;
-      await openConversation(selectedConvId);
-      await loadConversations();
-    });
-
-    async function loadAnalytics() {
-      const res = await fetch("/api/analytics/summary");
-      if (!res.ok) return;
-      const d = await res.json();
-      const f = d.funnel;
-      const q = d.quality;
-      const c = d.cost_tracking;
-
-      document.getElementById("kpi-grid").innerHTML = `
-        <div class="kpi-card">
-          <div class="kpi-label">Running Cost</div>
-          <div class="kpi-value" style="color:var(--success);">$${c.total_cost_usd.toFixed(2)}</div>
-          <div class="kpi-sub">100% Free-Tier &amp; Self-Hosted</div>
+        <div class="modal-footer">
+          <button class="btn" data-close-modal="modal-resolve" type="button">Cancel</button>
+          <button class="btn btn-primary" id="btn-confirm-resolve" type="submit">Resolve &amp; Close</button>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Conversations</div>
-          <div class="kpi-value">${f.conversations}</div>
-          <div class="kpi-sub">Self-serve rate: ${q.self_serve_rate_pct}%</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Handoff Rate</div>
-          <div class="kpi-value">${q.handoff_rate_pct}%</div>
-          <div class="kpi-sub">${q.handed_off_conversations} conversations handed off</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Avg Reply Latency</div>
-          <div class="kpi-value">${q.avg_reply_latency_ms} ms</div>
-          <div class="kpi-sub">Target: under 15,000 ms</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Free-Tier Quota Today</div>
-          <div class="kpi-value">${c.calls_today} / ${c.daily_free_tier_limit}</div>
-          <div class="kpi-sub">${c.quota_utilization_pct}% utilized</div>
-        </div>
-      `;
+      </form>
+    </div>
+  </div>
 
-      document.querySelector("#funnel-table tbody").innerHTML = `
-        <tr><td>Conversations</td><td>${f.conversations}</td><td>100%</td></tr>
-        <tr><td>Leads Captured</td><td>${f.leads}</td><td>${f.lead_conversion_pct}%</td></tr>
-        <tr><td>Demos Booked</td><td>${f.demos_booked}</td><td>${f.demo_booking_pct}%</td></tr>
-        <tr><td>Demos Attended</td><td>${f.attended}</td><td>${f.attendance_pct}%</td></tr>
-        <tr><td>Enrolled</td><td>${f.enrolled}</td><td>${f.enrolment_pct}%</td></tr>
-      `;
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
-      const providers = c.providers || [];
-      document.querySelector("#provider-table tbody").innerHTML = providers.length
-        ? providers.map((p) => `
-            <tr>
-              <td>${escapeHtml(p.provider)}</td>
-              <td>${p.replies}</td>
-              <td>${p.input_tokens}</td>
-              <td>${p.output_tokens}</td>
-              <td>$0.00</td>
-            </tr>
-          `).join("")
-        : `<tr><td colspan="5" style="color:var(--muted);">No AI replies recorded yet.</td></tr>`;
-
-      const unanswered = q.recent_unanswered || [];
-      document.querySelector("#unanswered-table tbody").innerHTML = unanswered.length
-        ? unanswered.map((u) => `
-            <tr>
-              <td>${escapeHtml(u.conversation_id)}</td>
-              <td>${escapeHtml(u.reason)}</td>
-              <td>${escapeHtml(u.summary)}</td>
-              <td>${escapeHtml(u.created_at)}</td>
-            </tr>
-          `).join("")
-        : `<tr><td colspan="4" style="color:var(--muted);">No unanswered questions logged yet.</td></tr>`;
-    }
-
-    loadConversations();
-  </script>
+  <script src="/static/dashboard.js" defer></script>
 </body>
 </html>

@@ -195,6 +195,7 @@ def create_app() -> FastAPI:
         )
 
     @application.get("/staff", include_in_schema=False)
+    @application.get("/dashboard", include_in_schema=False)
     async def staff_inbox_page(request: Request) -> Any:
         # Ask the browser for credentials here; it then reuses them for the
         # page's /api/staff/* and /api/analytics/* calls. A /admin login works too.
