@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.channels.base import format_numbered_options
 from app.channels.waha import default_send_otp
 from app.config import get_settings
-from app.db.models import AuditLog, Contact, Conversation, Message
+from app.db.models import AuditLog, Contact, Conversation, Message, Ticket
 from app.db.session import get_db, get_session_factory
 from app.gateway.locks import get_lock_manager
 from app.agent.guards import mask_pii
@@ -135,6 +135,7 @@ def build_welcome_greeting() -> tuple[str, list[str]]:
 class CreateSessionRequest(BaseModel):
     full_name: str | None = Field(default=None, max_length=120)
     preferred_language: str | None = Field(default="en", max_length=16)
+    source: str | None = Field(default=None, max_length=120)
 
 
 class CreateSessionResponse(BaseModel):
@@ -158,6 +159,22 @@ class SendWebMessageResponse(BaseModel):
     silent: bool = False
     handed_off: bool = False
     quick_replies: list[str] = Field(default_factory=list)
+    status_note: str | None = None
+    created_at: str | None = None
+
+
+class WebHandoffRequest(BaseModel):
+    conversation_id: str
+    reason: str | None = Field(default="student_request", max_length=120)
+    summary: str | None = Field(default=None, max_length=1000)
+
+
+class WebHandoffResponse(BaseModel):
+    conversation_id: str
+    ticket_id: str
+    status: str
+    reply: str
+    support_hours: str
 
 
 class MessageItem(BaseModel):
@@ -260,6 +277,8 @@ async def _process_web_turn(
             reply=None,
             silent=True,
             handed_off=True,
+            status_note="Your message was delivered directly to our human team. A counsellor will reply here shortly.",
+            created_at=now.isoformat(),
         )
 
     async with get_lock_manager().lock(str(conv.id)):
@@ -284,6 +303,131 @@ async def _process_web_turn(
         silent=agent_reply.silent,
         handed_off=agent_reply.handed_off,
         quick_replies=quick_replies,
+        created_at=datetime.now(timezone.utc).isoformat(),
+    )
+
+
+@router.get("/api/chat/config")
+async def get_chat_widget_config() -> dict[str, Any]:
+    """Public non-sensitive configuration for embedding the live demo chatbot on any website."""
+    settings = get_settings()
+    greeting, quick_replies = build_welcome_greeting()
+    return {
+        "online": True,
+        "institute_name": settings.INSTITUTE_NAME,
+        "assistant_name": settings.ASSISTANT_NAME,
+        "support_hours": settings.INSTITUTE_SUPPORT_HOURS,
+        "welcome_message": greeting,
+        "quick_replies": quick_replies,
+        "languages": ["English", "اردو", "Roman Urdu"],
+        "theme": {
+            "bg": "#eef0e8",
+            "dark": "#0e0f0c",
+            "dark_surface": "#1a1c17",
+            "lime": "#b8e36a",
+            "lime_soft": "#e3f3c4",
+            "font_heading": "Bricolage Grotesque",
+            "font_body": "DM Sans",
+        },
+        "endpoints": {
+            "session": "/api/chat/session",
+            "message": "/api/chat/message",
+            "history": "/api/chat/history/{conversation_id}",
+            "handoff": "/api/chat/handoff",
+            "websocket": "/ws/chat/{conversation_id}",
+            "embed_iframe": "/embed/chat",
+            "widget_script": "/static/widget.js",
+        },
+    }
+
+
+@router.post("/api/chat/handoff", response_model=WebHandoffResponse)
+async def request_web_handoff(
+    payload: WebHandoffRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> WebHandoffResponse:
+    """Direct 1-click human handoff endpoint for website demo buttons ('Talk to a person')."""
+    from app.admin.staff_inbox import notify_staff
+
+    settings = get_settings()
+    rl = await get_widget_rate_limiter().check(
+        f"handoff:{_client_ip(request)}",
+        max_requests=max(10, settings.RATE_LIMIT_PER_MINUTE),
+    )
+    if not rl.allowed:
+        raise HTTPException(status_code=429, detail="Too many requests. Please wait a moment.")
+
+    conv_uuid = _parse_uuid(payload.conversation_id)
+    conv = await db.get(Conversation, conv_uuid)
+    if conv is None or conv.channel != "web":
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    clean_reason = (payload.reason or "student_request").strip()[:120]
+    clean_summary, _ = mask_pii(
+        (payload.summary or "Website visitor clicked 'Talk to a person' from the live chat demo.").strip()
+    )
+
+    now = datetime.now(timezone.utc)
+    conv.status = "human"
+    conv.handoff_reason = clean_reason
+    conv.handoff_summary = clean_summary
+    conv.last_inbound_at = now
+
+    reply_text = (
+        f"I have connected your chat to the {settings.INSTITUTE_NAME} team. "
+        f"A human counsellor will reply right here during support hours ({settings.INSTITUTE_SUPPORT_HOURS})."
+    )
+
+    db.add(
+        Message(
+            conversation_id=conv.id,
+            sender="system",
+            body=f"[Web Handoff | Reason: {clean_reason}]\n{clean_summary}",
+            is_private=True,
+        )
+    )
+    db.add(
+        Message(
+            conversation_id=conv.id,
+            sender="ai",
+            body=reply_text,
+            model="direct-handoff",
+            provider="system",
+        )
+    )
+    ticket = Ticket(
+        conversation_id=conv.id,
+        category=f"handoff:{clean_reason[:60]}",
+        summary=clean_summary,
+        status="open",
+    )
+    db.add(ticket)
+    await db.commit()
+    await db.refresh(ticket)
+
+    await notify_staff(
+        "handoff",
+        {
+            "conversation_id": str(conv.id),
+            "contact_id": str(conv.contact_id),
+            "ticket_id": str(ticket.id),
+            "channel": "web",
+            "reason": clean_reason,
+            "summary": clean_summary,
+        },
+    )
+    await ws_hub.broadcast(
+        str(conv.id),
+        {"type": "status", "status": "human", "message": reply_text},
+    )
+
+    return WebHandoffResponse(
+        conversation_id=str(conv.id),
+        ticket_id=str(ticket.id),
+        status="human",
+        reply=reply_text,
+        support_hours=settings.INSTITUTE_SUPPORT_HOURS,
     )
 
 

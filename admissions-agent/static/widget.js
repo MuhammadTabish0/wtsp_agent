@@ -1,16 +1,17 @@
 /**
- * Zero-Cost Embeddable Admissions & Student Support Chat Widget
- * Supports English, Urdu (automatic RTL layout), and Roman Urdu.
- * Embed on any webpage with one script tag:
- *   <script src="/static/widget.js" data-api-base="" defer></script>
+ * ICL Technologies — Zero-Cost Embeddable AI Admissions & Student Support Widget
+ * Styled to match https://icl-technologies.vercel.app/ (Obsidian + ICL Lime + Sage Cream)
+ * Supports English, Urdu (automatic RTL layout), Roman Urdu, and live team handoff replies.
+ *
+ * Embed on any webpage or Next.js site with one script tag:
+ *   <script src="https://YOUR-API-URL/static/widget.js" data-api-base="https://YOUR-API-URL" defer></script>
  */
 (function () {
   "use strict";
 
   const currentScript = document.currentScript;
   const API_BASE =
-    (currentScript && currentScript.getAttribute("data-api-base")) ||
-    window.location.origin;
+    ((currentScript && currentScript.getAttribute("data-api-base")) || window.location.origin).replace(/\/+$/, "");
   const STORAGE_KEY = "admissions_widget_conversation_id";
   const URDU_REGEX = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
@@ -28,73 +29,96 @@
         bottom: 22px;
         right: 22px;
         z-index: 9999;
-        background: #0f766e;
+        background: #0e0f0c;
         color: #ffffff;
-        border: none;
+        border: 1px solid rgba(184, 227, 106, 0.45);
         border-radius: 999px;
         padding: 13px 20px;
-        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
-        font-size: 15px;
-        font-weight: 600;
+        font-family: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+        font-size: 14.5px;
+        font-weight: 700;
         cursor: pointer;
-        box-shadow: 0 10px 25px rgba(15, 118, 110, 0.35);
+        box-shadow: 0 14px 34px rgba(14, 15, 12, 0.28);
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 9px;
+        transition: transform 0.14s ease, background 0.14s ease;
       }
-      #adm-widget-launcher:hover { background: #115e59; }
+      #adm-widget-launcher:hover { background: #1a1c17; transform: translateY(-1px); }
+      .adm-launcher-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #b8e36a;
+        box-shadow: 0 0 0 3px rgba(184, 227, 106, 0.28);
+      }
       #adm-widget-panel {
         position: fixed;
         bottom: 84px;
         right: 22px;
-        width: 375px;
+        width: 385px;
         max-width: calc(100vw - 24px);
-        height: 540px;
+        height: 560px;
         max-height: calc(100vh - 110px);
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+        background: #eef0e8;
+        border: 1px solid #c9cdbf;
+        border-radius: 24px;
+        box-shadow: 0 24px 60px rgba(14, 15, 12, 0.28);
         z-index: 9999;
         display: none;
         flex-direction: column;
         overflow: hidden;
-        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+        font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
       }
       #adm-widget-panel.open { display: flex; }
       .adm-header {
-        background: linear-gradient(135deg, #0f766e, #115e59);
-        color: #fff;
-        padding: 14px 16px;
+        background: #0e0f0c;
+        color: #ffffff;
+        padding: 15px 18px;
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 10px;
       }
-      .adm-header-title { font-weight: 700; font-size: 15px; }
-      .adm-header-sub { font-size: 11.5px; opacity: 0.9; margin-top: 2px; }
+      .adm-header-title {
+        font-family: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+        font-weight: 700;
+        font-size: 15.5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .adm-header-sub { font-size: 11.5px; color: #b9bdb1; margin-top: 2px; }
       .adm-close-btn {
-        background: transparent;
-        border: none;
+        background: #1a1c17;
+        border: 1px solid #2c2f27;
         color: #fff;
-        font-size: 20px;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-size: 18px;
         cursor: pointer;
         line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
+      .adm-close-btn:hover { background: #2c2f27; }
       .adm-messages {
         flex: 1;
         overflow-y: auto;
-        padding: 14px;
-        background: #f8fafc;
+        padding: 15px;
+        background: #eef0e8;
         display: flex;
         flex-direction: column;
         gap: 10px;
       }
       .adm-bubble {
         max-width: 84%;
-        padding: 10px 13px;
-        border-radius: 14px;
+        padding: 10px 14px;
+        border-radius: 18px;
         font-size: 13.8px;
-        line-height: 1.48;
+        line-height: 1.5;
         white-space: pre-wrap;
         word-wrap: break-word;
       }
@@ -107,73 +131,82 @@
       .adm-bubble.ai {
         align-self: flex-start;
         background: #ffffff;
-        color: #0f172a;
-        border: 1px solid #e2e8f0;
+        color: #0e0f0c;
+        border: 1px solid #dcdfd3;
+        border-bottom-left-radius: 5px;
       }
       .adm-bubble.staff {
         align-self: flex-start;
-        background: #eff6ff;
-        color: #1e3a8a;
-        border: 1px solid #bfdbfe;
+        background: #e3f3c4;
+        color: #0e0f0c;
+        border: 1px solid #b8d87f;
+        border-bottom-left-radius: 5px;
       }
       .adm-bubble.student {
         align-self: flex-end;
-        background: #0f766e;
+        background: #0e0f0c;
         color: #ffffff;
+        border-bottom-right-radius: 5px;
       }
       .adm-sender-tag {
         font-size: 10.5px;
-        font-weight: 600;
-        opacity: 0.72;
+        font-weight: 700;
+        color: #55594f;
         margin-bottom: 3px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
       }
       .adm-quick-replies {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
         padding: 8px 14px;
-        background: #f8fafc;
-        border-top: 1px solid #e2e8f0;
+        background: #eef0e8;
+        border-top: 1px solid #dcdfd3;
       }
       .adm-qr-btn {
         background: #ffffff;
-        border: 1px solid #0f766e;
-        color: #0f766e;
+        border: 1px solid #c9cdbf;
+        color: #0e0f0c;
         border-radius: 999px;
-        padding: 5px 11px;
+        padding: 6px 12px;
         font-size: 12px;
+        font-weight: 600;
         cursor: pointer;
       }
-      .adm-qr-btn:hover { background: #f0fdfa; }
+      .adm-qr-btn:hover { background: #e3f3c4; border-color: #9ec954; }
       .adm-input-row {
         display: flex;
         gap: 8px;
         padding: 10px 12px;
         background: #ffffff;
-        border-top: 1px solid #e2e8f0;
+        border-top: 1px solid #dcdfd3;
       }
       .adm-input {
         flex: 1;
-        border: 1px solid #cbd5e1;
-        border-radius: 10px;
-        padding: 9px 12px;
+        border: 1px solid #c9cdbf;
+        background: #eef0e8;
+        border-radius: 999px;
+        padding: 9px 14px;
         font-size: 13.8px;
+        color: #0e0f0c;
         outline: none;
       }
-      .adm-input:focus { border-color: #0f766e; }
+      .adm-input:focus { border-color: #0e0f0c; background: #ffffff; }
       .adm-send-btn {
-        background: #0f766e;
-        color: #fff;
+        background: #0e0f0c;
+        color: #b8e36a;
         border: none;
-        border-radius: 10px;
-        padding: 0 16px;
-        font-weight: 600;
+        border-radius: 999px;
+        padding: 0 18px;
+        font-weight: 700;
         cursor: pointer;
       }
-      .adm-send-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+      .adm-send-btn:hover:not(:disabled) { background: #23261f; }
+      .adm-send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
       .adm-privacy {
         font-size: 10.5px;
-        color: #64748b;
+        color: #55594f;
         text-align: center;
         padding: 4px 10px 8px;
         background: #ffffff;
@@ -188,15 +221,15 @@
     const launcher = document.createElement("button");
     launcher.id = "adm-widget-launcher";
     launcher.type = "button";
-    launcher.innerHTML = "💬 Admissions Chat";
+    launcher.innerHTML = `<span class="adm-launcher-dot"></span> AI Admissions Demo`;
 
     const panel = document.createElement("div");
     panel.id = "adm-widget-panel";
     panel.innerHTML = `
       <div class="adm-header">
         <div>
-          <div class="adm-header-title">Admissions & Student Support</div>
-          <div class="adm-header-sub">AI Assistant · English / اردو / Roman Urdu · Ask for a human anytime</div>
+          <div class="adm-header-title"><span class="adm-launcher-dot"></span> AI Support &amp; Admissions</div>
+          <div class="adm-header-sub">Online 24/7 · English · اردو · Roman Urdu · Ask for a human anytime</div>
         </div>
         <button class="adm-close-btn" type="button" aria-label="Close chat">&times;</button>
       </div>
@@ -206,7 +239,7 @@
         <input class="adm-input" id="adm-input" type="text" placeholder="Type in English, Urdu, or Roman Urdu..." autocomplete="off" />
         <button class="adm-send-btn" id="adm-send-btn" type="submit">Send</button>
       </form>
-      <div class="adm-privacy">AI-powered assistant. Do not share CNIC or bank card numbers.</div>
+      <div class="adm-privacy">ICL Technologies AI Agent · Do not share CNIC or bank card numbers.</div>
     `;
 
     document.body.appendChild(launcher);
@@ -299,7 +332,7 @@
       const res = await fetch(`${API_BASE}/api/chat/session`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ preferred_language: "en" }),
+        body: JSON.stringify({ preferred_language: "en", source: "floating-widget" }),
       });
       if (!res.ok) {
         appendMessage("ai", "Could not start chat session. Please refresh and try again.");
@@ -338,6 +371,8 @@
         const data = await res.json();
         if (data.reply) {
           appendMessage("ai", data.reply);
+        } else if (data.status_note) {
+          appendMessage("ai", data.status_note);
         }
         if (data.quick_replies && data.quick_replies.length) {
           renderQuickReplies(data.quick_replies);
