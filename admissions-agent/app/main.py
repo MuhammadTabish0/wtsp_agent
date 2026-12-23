@@ -194,7 +194,15 @@ def create_app() -> FastAPI:
             }
         )
 
+    @application.get("/embed/chat", include_in_schema=False)
+    async def embed_chat_page() -> Any:
+        embed_file = STATIC_DIR / "embed_chat.html"
+        if embed_file.exists():
+            return FileResponse(str(embed_file))
+        return JSONResponse({"detail": "Embeddable chat UI not found"}, status_code=404)
+
     @application.get("/staff", include_in_schema=False)
+    @application.get("/dashboard", include_in_schema=False)
     async def staff_inbox_page(request: Request) -> Any:
         # Ask the browser for credentials here; it then reuses them for the
         # page's /api/staff/* and /api/analytics/* calls. A /admin login works too.
